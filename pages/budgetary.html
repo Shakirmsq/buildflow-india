@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Budgetary Estimate — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="../js/db.js"></script>
+<style>
+.estimate-note{font-size:11px;color:var(--text3);font-style:italic;margin-top:6px;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="budgetary.html" class="active">Budgetary</a>
+    <a href="qto.html">QTO</a>
+    <a href="rate-analysis.html">Rate Analysis</a>
+    <a href="boq.html">BOQ</a>
+    <a href="billing.html">RA Billing</a>
+    <a href="reconciliation.html">Reconciliation</a>
+    <a href="reference.html">IS Ref</a>
+    <a href="settings.html">Settings</a>
+  </div>
+</nav>
+
+<div class="page-header">
+  <h1>📐 Pre-Construction <span>Budgetary Estimate</span></h1>
+  <p>Thumb-rule cost estimation · No drawings required · Accuracy: ±15–20%</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ Zero AI Tokens</span>
+    <span class="ph-badge orange">⚠ Budgetary Only — Not for Billing</span>
+    <span class="ph-badge gray">IS/CPWD Thumb-Rule Constants</span>
+  </div>
+</div>
+
+<div class="main">
+  <div class="panel">
+    <div class="panel-header"><h2>Project Inputs</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Project Name</label>
+          <input type="text" id="proj_name" placeholder="e.g. Sharma Residence, Jodhpur"/>
+        </div>
+        <div class="form-group">
+          <label>Plot Area (sqft)</label>
+          <input type="number" id="plot_area" value="2400" min="100"/>
+        </div>
+        <div class="form-group">
+          <label>Number of Floors</label>
+          <select id="floors">
+            <option value="1">G (Ground Floor only)</option>
+            <option value="2" selected>G+1</option>
+            <option value="3">G+2</option>
+            <option value="4">G+3</option>
+            <option value="5">G+4</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Coverage Ratio (%)</label>
+          <input type="number" id="coverage" value="60" min="30" max="90"/>
+          <span class="estimate-note">Typically 50–70% for residential</span>
+        </div>
+        <div class="form-group">
+          <label>Construction Quality Grade</label>
+          <select id="quality">
+            <option value="economy">Economy (Basic spec)</option>
+            <option value="standard" selected>Standard (Mid-spec)</option>
+            <option value="premium">Premium (High-spec)</option>
+            <option value="luxury">Luxury (Premium finishes)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Region / City</label>
+          <select id="region" onchange="setRegionMult()">
+            <option value="1.00">Tier-3 City / Rural</option>
+            <option value="1.05">Jodhpur / Bikaner / Kota</option>
+            <option value="1.08" selected>Jaipur / Ajmer</option>
+            <option value="1.12">Ahmedabad / Surat</option>
+            <option value="1.15">Pune / Nagpur</option>
+            <option value="1.20">Mumbai / Bangalore / Hyderabad</option>
+            <option value="1.25">Delhi-NCR</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Regional Multiplier</label>
+          <input type="number" id="reg_mult" value="1.08" step="0.01" min="0.8" max="2.0"/>
+        </div>
+        <div class="form-group">
+          <label>Base Rate ₹/sqft (auto by grade)</label>
+          <input type="number" id="base_rate" value="1800" readonly/>
+          <span class="estimate-note">Auto-set by quality grade. Override if needed.</span>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="calculate()">📐 Calculate Estimate</button>
+        <button class="btn btn-outline" onclick="resetForm()">↺ Reset</button>
+        <button class="btn btn-orange" onclick="exportPDF()" id="pdf-btn" style="display:none">⬇ Download PDF</button>
+      </div>
+      <div class="alert warn">
+        <div class="alert-icon">⚠</div>
+        <div><strong>Budgetary Estimate — For Reference Only</strong>
+        This estimate uses thumb-rule constants and is indicative only. Accuracy ±15–20%. Always validate with detailed QTO from actual drawings before finalizing contracts.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="panel" id="results-panel" style="display:none">
+    <div class="panel-header"><h2>Estimate Results</h2><span class="ph-tag" id="res-proj-name"></span></div>
+    <div class="panel-body">
+      <div class="result-grid" id="result-cards"></div>
+      <div class="divider"></div>
+      <h3 style="font-family:var(--font-head);font-size:16px;color:var(--navy);margin-bottom:12px;">Material Quantity Estimates</h3>
+      <table class="data-table" id="mat-table">
+        <thead><tr><th>Material</th><th>Thumb-Rule Factor</th><th class="num">Estimated Qty</th><th>Unit</th><th class="num">Approx Rate</th><th class="num">Approx Cost (₹)</th></tr></thead>
+        <tbody id="mat-body"></tbody>
+        <tfoot><tr><td colspan="5">TOTAL MATERIAL COST (Approx)</td><td class="num" id="mat-total"></td></tr></tfoot>
+      </table>
+      <div class="divider"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px;">
+        <div><canvas id="cost-chart" height="220"></canvas></div>
+        <div><canvas id="mat-chart" height="220"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUALITY_RATES = { economy:1400, standard:1800, premium:2400, luxury:3200 };
+const QUALITY_LABEL = { economy:'Economy', standard:'Standard', premium:'Premium', luxury:'Luxury' };
+
+// Material thumb-rule factors per sqft of BUA
+// Cement: bags/sqft, Steel: kg/sqft, Sand: CFT/sqft, Agg: CFT/sqft, Brick: NOS/sqft
+const MATERIAL_FACTORS = {
+  economy:   { cement:0.40, steel:3.5,  sand:0.65, agg:0.95, brick:7.5,  paint_sqm_factor:1.5 },
+  standard:  { cement:0.45, steel:4.2,  sand:0.70, agg:1.00, brick:8.0,  paint_sqm_factor:1.6 },
+  premium:   { cement:0.50, steel:4.8,  sand:0.75, agg:1.10, brick:8.5,  paint_sqm_factor:1.7 },
+  luxury:    { cement:0.55, steel:5.5,  sand:0.80, agg:1.20, brick:9.0,  paint_sqm_factor:1.8 },
+};
+
+let chartCost = null, chartMat = null, lastResult = null;
+
+function setRegionMult() {
+  const sel = document.getElementById('region');
+  if (sel.value !== 'custom') document.getElementById('reg_mult').value = sel.value;
+}
+
+function updateBaseRate() {
+  const q = document.getElementById('quality').value;
+  document.getElementById('base_rate').value = QUALITY_RATES[q];
+}
+document.getElementById('quality').addEventListener('change', updateBaseRate);
+
+function fmt(n) { return Math.round(n).toLocaleString('en-IN'); }
+
+function calculate() {
+  const name = document.getElementById('proj_name').value || 'Unnamed Project';
+  const plotArea = parseFloat(document.getElementById('plot_area').value) || 0;
+  const floors = parseInt(document.getElementById('floors').value) || 1;
+  const coverage = parseFloat(document.getElementById('coverage').value) / 100;
+  const quality = document.getElementById('quality').value;
+  const regMult = parseFloat(document.getElementById('reg_mult').value) || 1;
+  const baseRate = QUALITY_RATES[quality];
+
+  const bua = Math.round(plotArea * coverage * floors); // sqft
+  const totalCost = Math.round(bua * baseRate * regMult);
+  const costPerSqft = Math.round(totalCost / bua);
+
+  const mf = MATERIAL_FACTORS[quality];
+
+  // Paint area: approx 1.5–1.8× BUA sqft → convert to SQM
+  const paintAreaSqm = Math.round((bua * mf.paint_sqm_factor) / 10.764);
+  const primerLitres = Math.round(paintAreaSqm / 11);
+  const emulsionLitres = Math.round(paintAreaSqm / 13);
+
+  const materials = [
+    { name:'Cement (OPC 53 Grade)',    factor:mf.cement+' bags/sqft', qty:Math.round(bua*mf.cement),   unit:'Bags',   rate:420,    costFactor:420 },
+    { name:'Steel (Fe 500)',           factor:mf.steel+' kg/sqft',    qty:Math.round(bua*mf.steel/1000*10)/10, unit:'MT', rate:68000, costFactor:68000 },
+    { name:'Sand (Fine Aggregate)',    factor:mf.sand+' CFT/sqft',    qty:Math.round(bua*mf.sand),     unit:'CFT',    rate:45,     costFactor:45 },
+    { name:'Coarse Aggregate (20mm)',  factor:mf.agg+' CFT/sqft',     qty:Math.round(bua*mf.agg),      unit:'CFT',    rate:38,     costFactor:38 },
+    { name:'Bricks (230×115×75mm)',   factor:mf.brick+' NOS/sqft',   qty:Math.round(bua*mf.brick),    unit:'NOS',    rate:7.5,    costFactor:7.5 },
+    { name:'Paint — Primer',           factor:'1 coat all surfaces',  qty:primerLitres,                unit:'Litres', rate:200,    costFactor:200 },
+    { name:'Paint — Emulsion (2 coat)',factor:'Interior/Exterior',    qty:emulsionLitres,              unit:'Litres', rate:280,    costFactor:280 },
+  ];
+
+  let matTotal = 0;
+  const matBody = document.getElementById('mat-body');
+  matBody.innerHTML = '';
+  materials.forEach(m => {
+    const cost = Math.round(m.qty * m.costFactor);
+    matTotal += cost;
+    matBody.innerHTML += `<tr>
+      <td>${m.name}</td><td style="font-family:var(--font-mono);font-size:11px">${m.factor}</td>
+      <td class="num" style="font-weight:600">${m.unit==='MT'?m.qty.toFixed(2):fmt(m.qty)}</td>
+      <td>${m.unit}</td>
+      <td class="num">₹${fmt(m.rate)}</td>
+      <td class="num">₹${fmt(cost)}</td>
+    </tr>`;
+  });
+  document.getElementById('mat-total').textContent = '₹' + fmt(matTotal);
+
+  const labourCost = Math.round(bua * 180 * regMult);
+  const civilCost = Math.round(totalCost * 0.55);
+  const finishCost = Math.round(totalCost * 0.25);
+  const mepCost = Math.round(totalCost * 0.20);
+
+  const cards = [
+    { label:'Built-Up Area (BUA)', value: fmt(bua), unit:'sqft', highlight:false },
+    { label:'Total Project Cost', value:'₹'+fmt(totalCost), unit:'approx ±15–20%', highlight:true },
+    { label:'Cost per Sqft', value:'₹'+fmt(costPerSqft), unit:QUALITY_LABEL[quality]+' grade', highlight:false },
+    { label:'Quality Grade', value: QUALITY_LABEL[quality], unit:'Regional mult: '+regMult, highlight:false },
+    { label:'Civil Works (~55%)', value:'₹'+fmt(civilCost), unit:'Structure + masonry', highlight:false },
+    { label:'Finishes (~25%)', value:'₹'+fmt(finishCost), unit:'Tiles, paint, fixtures', highlight:false },
+    { label:'MEP (~20%)', value:'₹'+fmt(mepCost), unit:'Plumbing + electrical', highlight:false },
+    { label:'Labour Estimate', value:'₹'+fmt(labourCost), unit:'All trades combined', highlight:false },
+  ];
+
+  const cardsEl = document.getElementById('result-cards');
+  cardsEl.innerHTML = '';
+  cards.forEach(c => {
+    cardsEl.innerHTML += `<div class="result-card ${c.highlight?'highlight':''}">
+      <div class="rc-label">${c.label}</div>
+      <div class="rc-value">${c.value}</div>
+      <div class="rc-unit">${c.unit}</div>
+    </div>`;
+  });
+
+  document.getElementById('res-proj-name').textContent = name;
+  document.getElementById('results-panel').style.display = '';
+  document.getElementById('pdf-btn').style.display = '';
+
+  // Charts
+  if (chartCost) chartCost.destroy();
+  if (chartMat) chartMat.destroy();
+
+  chartCost = new Chart(document.getElementById('cost-chart'), {
+    type:'doughnut',
+    data:{
+      labels:['Civil Works','Finishes','MEP'],
+      datasets:[{data:[civilCost,finishCost,mepCost],backgroundColor:['#1B3A6B','#E07B1A','#2A5298'],borderWidth:2}]
+    },
+    options:{plugins:{title:{display:true,text:'Cost Breakdown',font:{family:'Rajdhani',size:14}}},responsive:true}
+  });
+
+  chartMat = new Chart(document.getElementById('mat-chart'), {
+    type:'bar',
+    data:{
+      labels:['Cement (bags)','Steel (MT×10)','Sand (CFT/10)','Agg (CFT/10)','Bricks (÷100)'],
+      datasets:[{
+        label:'Qty (scaled)',
+        data:[
+          Math.round(bua*mf.cement),
+          Math.round(bua*mf.steel/100),
+          Math.round(bua*mf.sand/10),
+          Math.round(bua*mf.agg/10),
+          Math.round(bua*mf.brick/100)
+        ],
+        backgroundColor:'rgba(27,58,107,0.8)'
+      }]
+    },
+    options:{plugins:{title:{display:true,text:'Material Quantities (scaled)',font:{family:'Rajdhani',size:14}}},responsive:true,scales:{y:{beginAtZero:true}}}
+  });
+
+  lastResult = { name, bua, totalCost, costPerSqft, quality, regMult, materials, matTotal, labourCost, civilCost, finishCost, mepCost, plotArea, floors };
+}
+
+function resetForm() {
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('pdf-btn').style.display = 'none';
+}
+
+function exportPDF() {
+  if (!lastResult) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const r = lastResult;
+  const now = new Date().toLocaleDateString('en-IN');
+
+  doc.setFillColor(27,58,107);
+  doc.rect(0,0,210,38,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(20);doc.setFont('helvetica','bold');
+  doc.text('BuildFlow India',14,16);
+  doc.setFontSize(11);doc.setFont('helvetica','normal');
+  doc.text('Pre-Construction Budgetary Estimate',14,25);
+  doc.setFontSize(9);doc.text('FOR REFERENCE ONLY — Accuracy ±15-20% — Not for billing',14,33);
+  doc.setTextColor(224,123,26);
+  doc.setFontSize(10);doc.text('BUDGETARY ESTIMATE',210-14,16,{align:'right'});
+
+  doc.setTextColor(30,30,30);
+  doc.setFontSize(10);doc.setFont('helvetica','normal');
+  let y = 48;
+  doc.text(`Project: ${r.name}`,14,y); y+=7;
+  doc.text(`Date: ${now}   |   Plot: ${r.plotArea} sqft   |   BUA: ${Math.round(r.bua).toLocaleString()} sqft   |   Grade: ${r.quality}`,14,y); y+=10;
+
+  doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor(27,58,107);
+  doc.text('TOTAL ESTIMATED PROJECT COST',14,y); y+=7;
+  doc.setFontSize(20);doc.setTextColor(224,123,26);
+  doc.text(`₹ ${Math.round(r.totalCost).toLocaleString('en-IN')}`,14,y); y+=7;
+  doc.setFontSize(10);doc.setTextColor(100,100,100);doc.setFont('helvetica','normal');
+  doc.text(`Cost per sqft: ₹${Math.round(r.costPerSqft).toLocaleString()}  |  Regional multiplier: ${r.regMult}`,14,y); y+=12;
+
+  // Summary table
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(27,58,107);
+  doc.text('Cost Breakdown',14,y); y+=6;
+  const rows = [
+    ['Civil Works (Structure + Masonry)', '~55%', '₹'+Math.round(r.civilCost).toLocaleString('en-IN')],
+    ['Finishes (Tiles, Paint, Fixtures)', '~25%', '₹'+Math.round(r.finishCost).toLocaleString('en-IN')],
+    ['MEP (Plumbing + Electrical)', '~20%', '₹'+Math.round(r.mepCost).toLocaleString('en-IN')],
+    ['Labour (All trades)', 'Incl.', '₹'+Math.round(r.labourCost).toLocaleString('en-IN')],
+  ];
+  doc.setFont('helvetica','normal');doc.setTextColor(30,30,30);doc.setFontSize(9);
+  doc.setFillColor(27,58,107);
+  doc.setTextColor(255,255,255);
+  doc.rect(14,y-4,182,7,'F');
+  doc.text('COMPONENT',16,y+1);doc.text('SHARE',120,y+1);doc.text('APPROX COST (₹)',160,y+1);
+  y+=8;
+  rows.forEach((row,i)=>{
+    if(i%2===0){doc.setFillColor(232,237,245);doc.rect(14,y-4,182,7,'F');}
+    doc.setTextColor(30,30,30);
+    doc.text(row[0],16,y+1);doc.text(row[1],120,y+1);doc.text(row[2],160,y+1);
+    y+=7;
+  });
+  y+=6;
+
+  doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(27,58,107);
+  doc.text('Material Quantity Estimates',14,y); y+=6;
+  doc.setFillColor(27,58,107);doc.setTextColor(255,255,255);doc.setFontSize(9);
+  doc.rect(14,y-4,182,7,'F');
+  doc.text('MATERIAL',16,y+1);doc.text('QTY',100,y+1);doc.text('UNIT',130,y+1);doc.text('APPROX COST (₹)',158,y+1);
+  y+=8;
+  r.materials.forEach((m,i)=>{
+    if(i%2===0){doc.setFillColor(232,237,245);doc.rect(14,y-4,182,7,'F');}
+    doc.setTextColor(30,30,30);
+    const qty = m.unit==='MT' ? m.qty.toFixed(2) : Math.round(m.qty).toLocaleString('en-IN');
+    doc.text(m.name,16,y+1);
+    doc.text(qty,100,y+1);
+    doc.text(m.unit,130,y+1);
+    doc.text('₹'+Math.round(m.qty*m.costFactor).toLocaleString('en-IN'),158,y+1);
+    y+=7;
+  });
+  y+=4;
+  doc.setFillColor(15,36,68);doc.rect(14,y-4,182,8,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');
+  doc.text('TOTAL MATERIAL COST',16,y+1);
+  doc.text('₹'+Math.round(r.matTotal).toLocaleString('en-IN'),158,y+1);
+
+  y+=14;
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(150,150,150);
+  doc.text('DISCLAIMER: This is a budgetary/thumb-rule estimate only. Actual costs may vary by ±15-20% based on',14,y);y+=5;
+  doc.text('site conditions, market fluctuations, and actual drawings. Always validate with detailed QTO before contracts.',14,y);y+=5;
+  doc.text('Generated by BuildFlow India · IS 1200 / CPWD DSR Thumb-Rule Constants · '+now,14,y);
+
+  doc.save(`BuildFlow_Estimate_${r.name.replace(/\s+/g,'_')}_${now.replace(/\//g,'-')}.pdf`);
+}
+</script>
+</body>
+</html>

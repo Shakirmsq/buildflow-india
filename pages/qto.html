@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QTO Engine — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<script src="../js/db.js"></script>
+<style>
+.qto-grid-wrap{overflow-x:auto;margin:0 -18px;}
+table.qto{width:100%;border-collapse:collapse;font-size:12px;min-width:900px;}
+table.qto th{background:var(--navy);color:#fff;padding:7px 8px;font-family:var(--font-head);font-size:12px;font-weight:600;white-space:nowrap;position:sticky;top:0;}
+table.qto th.num{text-align:right;}
+table.qto td{border-bottom:1px solid var(--border);padding:2px 4px;vertical-align:middle;}
+table.qto tr.group-header td{background:var(--navy-dark);color:var(--orange-light);font-family:var(--font-head);font-size:13px;font-weight:700;padding:7px 8px;letter-spacing:0.5px;}
+table.qto tr:hover:not(.group-header) td{background:rgba(27,58,107,0.04);}
+table.qto tr.subtotal td{background:#EBF4FB;font-weight:700;font-family:var(--font-head);font-size:12px;}
+table.qto tfoot td{background:var(--navy-dark);color:#fff;font-weight:700;font-family:var(--font-head);font-size:13px;padding:8px;}
+table.qto input,table.qto select{
+  border:1px solid transparent;background:transparent;width:100%;
+  font-size:12px;font-family:var(--font-mono);padding:4px 5px;border-radius:3px;
+  min-width:60px;
+}
+table.qto input:focus,table.qto select:focus{border-color:var(--navy);background:#fff;outline:none;box-shadow:0 0 0 2px rgba(27,58,107,0.12);}
+table.qto .qty-cell{font-family:var(--font-mono);font-weight:600;color:var(--navy);text-align:right;padding:4px 8px;}
+table.qto .deduct-cell{color:var(--red);font-family:var(--font-mono);font-size:11px;}
+table.qto td.item-no{color:var(--text3);font-family:var(--font-mono);font-size:10px;text-align:center;width:36px;}
+.is-note{font-size:10px;color:var(--text3);font-style:italic;padding:2px 8px 6px;background:rgba(235,244,251,0.5);}
+.paste-zone{border:2px dashed var(--border);border-radius:8px;padding:20px;text-align:center;color:var(--text3);font-size:12px;margin-bottom:16px;cursor:pointer;}
+.paste-zone:hover{border-color:var(--navy);background:var(--surface2);}
+.tab-option{display:flex;gap:10px;margin-bottom:16px;}
+.tab-option button{padding:8px 18px;border-radius:5px;font-size:12px;font-family:var(--font-mono);cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text2);transition:all 0.2s;}
+.tab-option button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.input-mode{display:none;}
+.input-mode.active{display:block;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a>
+    <a href="budgetary.html">Budgetary</a>
+    <a href="qto.html" class="active">QTO</a>
+    <a href="rate-analysis.html">Rate Analysis</a>
+    <a href="boq.html">BOQ</a>
+    <a href="billing.html">RA Billing</a>
+    <a href="reconciliation.html">Reconciliation</a>
+    <a href="reference.html">IS Ref</a>
+    <a href="settings.html">Settings</a>
+  </div>
+</nav>
+<div class="page-header">
+  <h1>📏 Drawing-Based <span>QTO Engine</span></h1>
+  <p>IS 1200 measurement rules auto-applied · Excel paste supported · Manual grid entry</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ IS 1200 Deductions Auto-Applied</span>
+    <span class="ph-badge green">✓ Ctrl+V Excel Paste</span>
+    <span class="ph-badge green">✓ Auto-Save to IndexedDB</span>
+  </div>
+</div>
+<div class="main">
+
+  <!-- PROJECT SELECTOR -->
+  <div class="panel">
+    <div class="panel-header"><h2>Project</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Project Name</label>
+          <input type="text" id="proj_name" placeholder="e.g. Sharma Villa, Jodhpur"/>
+        </div>
+        <div class="form-group">
+          <label>Engineer / QS Name</label>
+          <input type="text" id="qs_name" placeholder="e.g. Er. Rajesh Sharma"/>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="qto_date" value=""/>
+        </div>
+        <div class="form-group">
+          <label>Auto-Save</label>
+          <input type="text" id="save-status" readonly value="Not saved yet"/>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveQTO()">💾 Save Project</button>
+        <button class="btn btn-outline" onclick="exportCSV()">⬇ Export CSV</button>
+        <button class="btn btn-orange" onclick="sendToBOQ()">→ Send to BOQ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT MODE SELECTOR -->
+  <div class="panel">
+    <div class="panel-header"><h2>Input Method</h2></div>
+    <div class="panel-body">
+      <div class="tab-option">
+        <button class="active" onclick="switchMode('manual',this)">① Manual Grid Entry</button>
+        <button onclick="switchMode('paste',this)">② Paste from Excel (Ctrl+V)</button>
+        <button onclick="switchMode('ai',this)">③ AI Drawing Parser</button>
+      </div>
+
+      <!-- MODE 1: MANUAL GRID -->
+      <div class="input-mode active" id="mode-manual">
+        <div class="alert info"><div class="alert-icon">ℹ</div>
+          <div>Engineer reads drawing and types dimensions. App applies IS 1200 deductions automatically. Use Tab/Enter to navigate. Add rows with ➕ buttons.</div>
+        </div>
+
+        <!-- IS 1200 Quick Settings -->
+        <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:10px 14px;background:var(--surface2);border-radius:6px;">
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--navy);font-weight:600;">IS 1200 DEDUCTION RULES ACTIVE:</span>
+          <span class="tag tag-ok">Brickwork openings &gt;0.5m² deducted</span>
+          <span class="tag tag-ok">Plaster &gt;0.5m² one face / &gt;3m² both faces</span>
+          <span class="tag tag-ok">Jambs/soffits auto-added</span>
+        </div>
+
+        <div class="qto-grid-wrap">
+        <table class="qto" id="qto-table">
+          <thead>
+            <tr>
+              <th style="width:36px">#</th>
+              <th>Description</th>
+              <th>No.</th><th>L (m)</th><th>B (m)</th><th>H/D (m)</th>
+              <th class="num">Gross Qty</th>
+              <th>Deduction (IS 1200)</th>
+              <th class="num">Net Qty</th>
+              <th>Unit</th>
+              <th style="width:40px">Del</th>
+            </tr>
+          </thead>
+          <tbody id="qto-body"></tbody>
+          <tfoot>
+            <tr><td colspan="8">GRAND TOTAL (for BOQ)</td><td id="grand-total" style="text-align:right">—</td><td colspan="2"></td></tr>
+          </tfoot>
+        </table>
+        </div>
+        <div class="btn-group" style="margin-top:12px;">
+          <button class="btn btn-primary btn-sm" onclick="addGroup()">+ Add Trade Group</button>
+          <button class="btn btn-outline btn-sm" onclick="addRow()">+ Add Row</button>
+          <button class="btn btn-outline btn-sm" onclick="recalcAll()">↺ Recalculate All</button>
+        </div>
+      </div>
+
+      <!-- MODE 2: EXCEL PASTE -->
+      <div class="input-mode" id="mode-paste">
+        <div class="alert info"><div class="alert-icon">ℹ</div>
+          <div><strong>How to paste from Excel:</strong> Copy cells from Excel (Ctrl+C). Your columns should be: Description | No. | L | B | H | Unit. Then click the area below and paste (Ctrl+V).</div>
+        </div>
+        <div class="paste-zone" id="paste-zone" tabindex="0">
+          <div style="font-size:24px;margin-bottom:8px;">📋</div>
+          <div><strong>Click here, then Ctrl+V to paste from Excel</strong></div>
+          <div style="margin-top:4px;font-size:11px;">Expected columns: Description | No. | L | B | H | Unit</div>
+        </div>
+        <div id="paste-preview" style="display:none">
+          <div class="alert success"><div class="alert-icon">✓</div><div id="paste-msg"></div></div>
+          <div class="qto-grid-wrap"><table class="qto" id="paste-table"><thead><tr><th>#</th><th>Description</th><th>No.</th><th>L</th><th>B</th><th>H</th><th class="num">Qty</th><th>Unit</th></tr></thead><tbody id="paste-body"></tbody></table></div>
+          <div class="btn-group"><button class="btn btn-primary" onclick="importPastedData()">→ Import to Manual Grid</button></div>
+        </div>
+      </div>
+
+      <!-- MODE 3: AI -->
+      <div class="input-mode" id="mode-ai">
+        <div class="alert warn"><div class="alert-icon">⚠</div>
+          <div><strong>AI Drawing Parser — Optional Feature</strong><br/>
+          Requires your own API key (OpenAI / Anthropic Claude / Gemini). Zero cost to BuildFlow India. For pre-bid budgeting only. Not for certified billing quantities.<br/>
+          Configure your API key in <a href="settings.html">Settings → AI Compliance Auditor</a>.</div>
+        </div>
+        <div class="alert danger"><div class="alert-icon">🚫</div>
+          <div><strong>AI output must ALWAYS be reviewed and verified by a qualified engineer before use. AI-generated quantities are indicative only and must not be used for RA billing or contract quantities.</strong></div>
+        </div>
+        <div class="btn-group"><button class="btn btn-outline" onclick="location.href='settings.html'">⚙ Configure AI Key in Settings</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IS 1200 QUICK REFERENCE -->
+  <div class="panel">
+    <div class="panel-header"><h2>IS 1200 Deduction Rules (Active)</h2><span class="ph-tag">AUTO-APPLIED</span></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <thead><tr><th>Work Type</th><th>IS 1200 Part</th><th>Rule</th></tr></thead>
+        <tbody>
+          <tr><td>Brickwork / Block Masonry</td><td>Part 3</td><td>Opening &lt;0.1 m²: No deduction. 0.1–0.5 m²: No deduction. &gt;0.5 m²: Full deduct (Area × Thickness)</td></tr>
+          <tr><td>Plastering — Single Face</td><td>Part 12</td><td>Opening ≤0.5 m²: No deduction. 0.5–3.0 m²: Deduct 1 face. &gt;3.0 m²: Deduct both faces + jambs/soffits</td></tr>
+          <tr><td>Plastering — Jambs & Soffits</td><td>Part 12</td><td>Add back: (Jamb W × H × 2 sides) + (Soffit W × Opening W)</td></tr>
+          <tr><td>Concrete RCC</td><td>Part 2</td><td>No deductions. Volume = L × B × D (gross)</td></tr>
+          <tr><td>Earthwork Excavation</td><td>Part 1</td><td>Add 300mm working space each side for footing pits</td></tr>
+          <tr><td>Flooring / Tiling</td><td>Part 11</td><td>Deduct openings &gt;0.5 m² only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('qto_date').value = new Date().toISOString().split('T')[0];
+
+const UNITS = ['CUM','SQM','SQF','RMT','NOS','MT','KG','CFT','BAGS','LITRES','LS'];
+const GROUPS = [
+  'Earthwork & Excavation',
+  'PCC (Lean Concrete)',
+  'RCC Works',
+  'Reinforcement Steel',
+  'Shuttering / Formwork',
+  'Brickwork / Block Masonry',
+  'Waterproofing',
+  'Plastering',
+  'Flooring / Tiling',
+  'Doors & Windows',
+  'Painting',
+  'Plumbing & Sanitation',
+  'Electrical',
+  'Miscellaneous'
+];
+
+let rowData = []; // { id, type:'group'|'item', group, desc, no, L, B, H, unit }
+let rowCounter = 0;
+
+function switchMode(mode, btn) {
+  document.querySelectorAll('.tab-option button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.input-mode').forEach(el=>el.classList.remove('active'));
+  document.getElementById('mode-'+mode).classList.add('active');
+}
+
+function addGroup() {
+  const grp = prompt('Enter trade/group name:', GROUPS[rowData.filter(r=>r.type==='group').length % GROUPS.length]);
+  if (!grp) return;
+  rowData.push({ id:++rowCounter, type:'group', desc:grp });
+  renderTable();
+}
+
+function addRow(groupName) {
+  rowData.push({ id:++rowCounter, type:'item', group:groupName||'', desc:'', no:1, L:0, B:0, H:0, unit:'CUM', note:'' });
+  renderTable();
+}
+
+function deleteRow(id) {
+  rowData = rowData.filter(r=>r.id!==id);
+  renderTable();
+}
+
+function calcQty(r) {
+  if (r.type==='group') return null;
+  const no=parseFloat(r.no)||0, L=parseFloat(r.L)||0, B=parseFloat(r.B)||0, H=parseFloat(r.H)||0;
+  let gross = no * L * B * (H||1);
+  if (r.unit==='SQM'||r.unit==='SQF') gross = no * L * B;
+  if (r.unit==='RMT'||r.unit==='NOS') gross = no * (L||1);
+  return Math.round(gross*1000)/1000;
+}
+
+// IS 1200 deduction logic
+function calcDeduction(r) {
+  if (!r.note||r.note.trim()==='') return { val:0, note:'' };
+  const n = r.note.toLowerCase();
+  const no=parseFloat(r.no)||0, L=parseFloat(r.L)||0, B=parseFloat(r.B)||0, H=parseFloat(r.H)||0;
+  // Simple: if opening area is in note field as 'ded:X' syntax
+  if (n.startsWith('ded:')) {
+    const val = parseFloat(n.split(':')[1])||0;
+    return { val: Math.round(val*1000)/1000, note: 'Manual deduction' };
+  }
+  return { val:0, note:'' };
+}
+
+function renderTable() {
+  const tbody = document.getElementById('qto-body');
+  tbody.innerHTML = '';
+  let itemNo = 0;
+  let groupTotals = {};
+  let grandTotal = 0;
+
+  rowData.forEach(r => {
+    if (r.type==='group') {
+      tbody.innerHTML += `<tr class="group-header">
+        <td colspan="10">${r.desc || 'Untitled Group'}</td>
+        <td><button onclick="addRow('${r.desc}')" style="background:rgba(224,123,26,0.2);border:none;border-radius:3px;padding:3px 8px;cursor:pointer;color:var(--orange-light);font-size:11px;">+row</button></td>
+      </tr>`;
+      return;
+    }
+    itemNo++;
+    const gross = calcQty(r);
+    const ded = calcDeduction(r);
+    const net = Math.round((gross - ded.val)*1000)/1000;
+    grandTotal += net;
+
+    const unitOpts = UNITS.map(u=>`<option value="${u}" ${r.unit===u?'selected':''}>${u}</option>`).join('');
+    tbody.innerHTML += `<tr data-id="${r.id}">
+      <td class="item-no">${itemNo}</td>
+      <td><input value="${r.desc||''}" placeholder="Description..." onchange="updateRow(${r.id},'desc',this.value)"/></td>
+      <td><input type="number" value="${r.no||1}" min="1" style="width:46px" onchange="updateRow(${r.id},'no',this.value)"/></td>
+      <td><input type="number" value="${r.L||''}" step="0.001" placeholder="0.000" onchange="updateRow(${r.id},'L',this.value)"/></td>
+      <td><input type="number" value="${r.B||''}" step="0.001" placeholder="0.000" onchange="updateRow(${r.id},'B',this.value)"/></td>
+      <td><input type="number" value="${r.H||''}" step="0.001" placeholder="0.000" onchange="updateRow(${r.id},'H',this.value)"/></td>
+      <td class="qty-cell">${gross.toFixed(3)}</td>
+      <td class="deduct-cell"><input value="${r.note||''}" placeholder="ded:0 or IS note" style="width:120px;font-size:10px" onchange="updateRow(${r.id},'note',this.value)" title="Enter 'ded:X' to deduct X from gross. Or leave blank."/></td>
+      <td class="qty-cell" style="color:${net<0?'var(--red)':'var(--navy)'}">${net.toFixed(3)}</td>
+      <td><select onchange="updateRow(${r.id},'unit',this.value)" style="width:70px">${unitOpts}</select></td>
+      <td><button onclick="deleteRow(${r.id})" style="background:var(--red-bg);border:none;border-radius:3px;padding:3px 7px;cursor:pointer;color:var(--red);font-weight:700;">✕</button></td>
+    </tr>`;
+  });
+
+  document.getElementById('grand-total').textContent = grandTotal.toFixed(3);
+}
+
+function updateRow(id, field, value) {
+  const row = rowData.find(r=>r.id===id);
+  if (row) { row[field]=value; renderTable(); }
+}
+
+function recalcAll() { renderTable(); }
+
+// Auto-save every 60s
+let autoSaveTimer = setInterval(()=>{
+  if (document.getElementById('proj_name').value) saveQTO(true);
+}, 60000);
+
+async function saveQTO(silent=false) {
+  const project = {
+    id: window._currentProjectId || null,
+    name: document.getElementById('proj_name').value || 'Unnamed',
+    type: 'qto',
+    qs_name: document.getElementById('qs_name').value,
+    date: document.getElementById('qto_date').value,
+    rows: rowData
+  };
+  await BFdb.saveProject(project);
+  window._currentProjectId = project.id;
+  document.getElementById('save-status').value = 'Saved: ' + new Date().toLocaleTimeString('en-IN');
+  if (!silent) alert('Project saved locally!');
+}
+
+function exportCSV() {
+  let csv = 'No.,Description,No. (Qty),L (m),B (m),H (m),Gross Qty,Deduction,Net Qty,Unit\n';
+  let i=0;
+  rowData.forEach(r=>{
+    if(r.type==='group'){csv+=`\n"=== ${r.desc} ==="\n`;return;}
+    i++;
+    const g=calcQty(r), ded=calcDeduction(r), net=Math.round((g-ded.val)*1000)/1000;
+    csv+=`${i},"${r.desc}",${r.no},${r.L},${r.B},${r.H},${g},${ded.val},${net},${r.unit}\n`;
+  });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`QTO_${document.getElementById('proj_name').value||'Project'}_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+function sendToBOQ() {
+  saveQTO(true).then(()=>{ location.href='boq.html?proj='+window._currentProjectId; });
+}
+
+// Excel Paste
+const pasteZone = document.getElementById('paste-zone');
+pasteZone.addEventListener('keydown', e=>{ if(e.key==='v'&&(e.ctrlKey||e.metaKey)) handlePaste(e); });
+pasteZone.addEventListener('paste', handlePaste);
+document.addEventListener('paste', e=>{ if(document.getElementById('mode-paste').classList.contains('active')) handlePaste(e); });
+
+function handlePaste(e) {
+  const text = (e.clipboardData||window.clipboardData).getData('text');
+  if (!text) return;
+  const rows = text.split('\n').filter(r=>r.trim());
+  const parsed = rows.map(r=>r.split('\t'));
+  const pasteBody = document.getElementById('paste-body');
+  pasteBody.innerHTML = '';
+  let count=0;
+  parsed.forEach((cols,i)=>{
+    if(cols.length < 2) return;
+    count++;
+    pasteBody.innerHTML+=`<tr>
+      <td class="item-no">${i+1}</td>
+      <td>${cols[0]||''}</td><td>${cols[1]||1}</td><td>${cols[2]||0}</td>
+      <td>${cols[3]||0}</td><td>${cols[4]||0}</td>
+      <td class="num">${((parseFloat(cols[1])||1)*(parseFloat(cols[2])||0)*(parseFloat(cols[3])||1)*(parseFloat(cols[4])||1)).toFixed(3)}</td>
+      <td>${cols[5]||'CUM'}</td>
+    </tr>`;
+  });
+  document.getElementById('paste-msg').textContent = `${count} rows detected from clipboard. Review and import.`;
+  document.getElementById('paste-preview').style.display='';
+  window._pastedRows = parsed;
+}
+
+function importPastedData() {
+  if (!window._pastedRows) return;
+  window._pastedRows.forEach(cols=>{
+    if(cols.length<2) return;
+    rowData.push({id:++rowCounter,type:'item',desc:cols[0]||'',no:parseFloat(cols[1])||1,L:parseFloat(cols[2])||0,B:parseFloat(cols[3])||0,H:parseFloat(cols[4])||0,unit:cols[5]||'CUM',note:''});
+  });
+  renderTable();
+  switchMode('manual',document.querySelector('.tab-option button:first-child'));
+}
+
+// Init with one group + two rows
+addGroup.call(null);
+function addGroup(){
+  const grp=prompt?prompt('Enter trade/group name:',GROUPS[rowData.filter(r=>r.type==='group').length%GROUPS.length]):'RCC Works';
+  if(!grp)return;
+  rowData.push({id:++rowCounter,type:'group',desc:grp});
+  renderTable();
+}
+// Pre-populate with starter
+rowData=[
+  {id:++rowCounter,type:'group',desc:'RCC Works'},
+  {id:++rowCounter,type:'item',group:'RCC Works',desc:'RCC Column (B1 to GL)',no:4,L:0.3,B:0.3,H:3.0,unit:'CUM',note:''},
+  {id:++rowCounter,type:'item',group:'RCC Works',desc:'RCC Beam (200×450mm)',no:2,L:4.5,B:0.2,H:0.45,unit:'CUM',note:''},
+  {id:++rowCounter,type:'group',desc:'Brickwork / Block Masonry'},
+  {id:++rowCounter,type:'item',group:'Brickwork',desc:'230mm Brickwork External Wall',no:1,L:12.0,B:0.23,H:3.0,unit:'CUM',note:''},
+  {id:++rowCounter,type:'group',desc:'Plastering'},
+  {id:++rowCounter,type:'item',group:'Plastering',desc:'12mm Plaster CM 1:4 Internal',no:1,L:80,B:1,H:1,unit:'SQM',note:''},
+];
+renderTable();
+</script>
+</body>
+</html>

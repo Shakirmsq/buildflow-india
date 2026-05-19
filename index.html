@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BuildFlow India — Construction QS Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --navy:#1B3A6B;--navy-dark:#0F2444;--navy-light:#2A5298;
+  --orange:#E07B1A;--orange-light:#F5A623;
+  --bg:#F0F3F8;--surface:#FFFFFF;--surface2:#E8EDF5;
+  --text:#1A1A2E;--text2:#4A5568;--text3:#718096;
+  --green:#1E8449;--red:#C0392B;--border:#CBD5E0;
+  --shadow:0 4px 24px rgba(27,58,107,0.10);
+  --font-head:'Rajdhani',sans-serif;
+  --font-body:'Noto Sans',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);font-family:var(--font-body);color:var(--text);min-height:100vh;}
+
+/* NAV */
+nav{background:var(--navy-dark);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.nav-brand{font-family:var(--font-head);font-size:20px;font-weight:700;color:#fff;letter-spacing:1px;}
+.nav-brand span{color:var(--orange);}
+.nav-links{display:flex;gap:4px;}
+.nav-links a{color:rgba(255,255,255,0.75);font-size:12px;font-family:var(--font-mono);padding:6px 12px;border-radius:4px;text-decoration:none;transition:all 0.2s;letter-spacing:0.5px;}
+.nav-links a:hover,.nav-links a.active{background:rgba(224,123,26,0.2);color:var(--orange-light);}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,var(--navy-dark) 0%,var(--navy) 60%,var(--navy-light) 100%);padding:48px 24px 40px;text-align:center;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.hero-title{font-family:var(--font-head);font-size:clamp(32px,5vw,52px);font-weight:700;color:#fff;letter-spacing:2px;margin-bottom:8px;}
+.hero-title span{color:var(--orange);}
+.hero-sub{font-family:var(--font-body);font-size:14px;color:rgba(255,255,255,0.7);margin-bottom:32px;letter-spacing:0.5px;}
+.badge-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:32px;}
+.badge{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.85);font-family:var(--font-mono);font-size:11px;padding:4px 12px;border-radius:20px;}
+.badge.green{background:rgba(30,132,73,0.25);border-color:rgba(30,132,73,0.5);color:#6fcf97;}
+.badge.orange{background:rgba(224,123,26,0.25);border-color:rgba(224,123,26,0.5);color:var(--orange-light);}
+
+/* ENTRY BUTTONS */
+.entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:900px;margin:0 auto;}
+@media(max-width:640px){.entry-grid{grid-template-columns:1fr;}}
+.entry-card{background:rgba(255,255,255,0.07);border:2px solid rgba(255,255,255,0.15);border-radius:12px;padding:28px 24px;cursor:pointer;transition:all 0.25s;text-align:left;position:relative;overflow:hidden;}
+.entry-card:hover{background:rgba(255,255,255,0.12);border-color:var(--orange);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,0.3);}
+.entry-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--orange);transform:scaleX(0);transform-origin:left;transition:transform 0.3s;}
+.entry-card:hover::after{transform:scaleX(1);}
+.card-num{font-family:var(--font-mono);font-size:11px;color:var(--orange-light);letter-spacing:1px;margin-bottom:12px;}
+.card-title{font-family:var(--font-head);font-size:22px;font-weight:700;color:#fff;margin-bottom:8px;letter-spacing:0.5px;}
+.card-desc{font-size:12px;color:rgba(255,255,255,0.65);line-height:1.6;}
+.card-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;}
+.card-tag{background:rgba(224,123,26,0.2);color:var(--orange-light);font-family:var(--font-mono);font-size:10px;padding:2px 8px;border-radius:3px;}
+.card-arrow{position:absolute;top:24px;right:24px;color:var(--orange);font-size:20px;opacity:0.6;}
+
+/* MAIN CONTENT */
+.main{max-width:1200px;margin:0 auto;padding:32px 24px;}
+
+/* SECTION PANELS */
+.panel{background:var(--surface);border-radius:10px;box-shadow:var(--shadow);margin-bottom:24px;overflow:hidden;}
+.panel-header{background:var(--navy);padding:14px 20px;display:flex;align-items:center;gap:10px;}
+.panel-header h2{font-family:var(--font-head);font-size:18px;font-weight:600;color:#fff;letter-spacing:0.5px;}
+.panel-header .ph-tag{font-family:var(--font-mono);font-size:10px;background:rgba(224,123,26,0.3);color:var(--orange-light);padding:2px 8px;border-radius:3px;}
+.panel-body{padding:20px;}
+
+/* MODULE GRID */
+.module-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+.module-card{border:1.5px solid var(--border);border-radius:8px;padding:16px;cursor:pointer;transition:all 0.2s;position:relative;}
+.module-card:hover{border-color:var(--navy);box-shadow:0 4px 16px rgba(27,58,107,0.12);}
+.module-card.active{border-color:var(--orange);background:linear-gradient(135deg,rgba(224,123,26,0.05),rgba(27,58,107,0.03));}
+.mc-icon{width:36px;height:36px;background:var(--navy);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px;}
+.mc-title{font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--navy);margin-bottom:4px;}
+.mc-desc{font-size:11px;color:var(--text3);line-height:1.5;}
+.mc-badge{position:absolute;top:10px;right:10px;font-family:var(--font-mono);font-size:9px;padding:2px 6px;border-radius:3px;}
+.mc-badge.core{background:#E8F4EC;color:var(--green);}
+.mc-badge.opt{background:#FEF0DC;color:var(--orange);}
+
+/* FORMULA BOX */
+.formula-box{background:var(--navy-dark);border-radius:6px;padding:14px 18px;margin:12px 0;font-family:var(--font-mono);font-size:12px;color:#A8D8EA;border-left:3px solid var(--orange);}
+
+/* TABLES */
+.data-table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0;}
+.data-table th{background:var(--navy);color:#fff;padding:8px 12px;text-align:left;font-family:var(--font-head);font-size:13px;font-weight:600;}
+.data-table td{padding:7px 12px;border-bottom:1px solid var(--border);}
+.data-table tr:nth-child(even) td{background:var(--surface2);}
+.data-table tr:hover td{background:rgba(27,58,107,0.04);}
+.tag-ok{background:#E8F4EC;color:var(--green);font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:3px;font-weight:600;}
+.tag-no{background:#FDE8E8;color:var(--red);font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:3px;font-weight:600;}
+.tag-opt{background:#FEF0DC;color:var(--orange);font-family:var(--font-mono);font-size:10px;padding:2px 6px;border-radius:3px;}
+
+/* ALERT */
+.alert{border-radius:6px;padding:12px 16px;font-size:12px;margin:12px 0;display:flex;gap:10px;align-items:flex-start;}
+.alert.warn{background:#FEF0DC;border-left:4px solid var(--orange);}
+.alert.block{background:#FDE8E8;border-left:4px solid var(--red);}
+.alert.info{background:#EBF4FB;border-left:4px solid var(--navy-light);}
+.alert-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.alert strong{font-weight:600;display:block;margin-bottom:2px;}
+
+/* FOOTER */
+footer{background:var(--navy-dark);color:rgba(255,255,255,0.5);text-align:center;padding:20px;font-family:var(--font-mono);font-size:11px;margin-top:40px;}
+footer span{color:var(--orange);}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .nav-links{display:none;}
+  .main{padding:20px 16px;}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Build<span>Flow</span> India</div>
+  <div class="nav-links">
+    <a href="index.html" class="active">Home</a>
+    <a href="pages/budgetary.html">Budgetary</a>
+    <a href="pages/qto.html">QTO</a>
+    <a href="pages/rate-analysis.html">Rate Analysis</a>
+    <a href="pages/boq.html">BOQ</a>
+    <a href="pages/billing.html">RA Billing</a>
+    <a href="pages/reconciliation.html">Reconciliation</a>
+    <a href="pages/reference.html">IS Ref</a>
+    <a href="pages/settings.html">Settings</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-title">Build<span>Flow</span> India</div>
+  <div class="hero-sub">Residential Construction QS & Cost Automation Toolkit · IS 1200 · CPWD DSR · Rajasthan BSR</div>
+  <div class="badge-row">
+    <span class="badge green">✓ 100% Offline</span>
+    <span class="badge green">✓ Zero AI Tokens Required</span>
+    <span class="badge green">✓ IS 1200 Compliant</span>
+    <span class="badge">CPWD DSR 2023</span>
+    <span class="badge">Rajasthan BSR</span>
+    <span class="badge orange">Free Forever · GitHub Pages</span>
+  </div>
+  <div class="entry-grid">
+    <div class="entry-card" onclick="location.href='pages/budgetary.html'">
+      <div class="card-num">BUTTON 01 ——</div>
+      <div class="card-title">Pre-Construction Budgetary Estimate</div>
+      <div class="card-desc">Quick thumb-rule cost estimation before drawings. Enter plot size, floors, quality grade. Get approx cost, material quantities, cost/sqft.</div>
+      <div class="card-tags">
+        <span class="card-tag">Thumb Rule</span>
+        <span class="card-tag">Quick Estimate</span>
+        <span class="card-tag">Owner / Contractor</span>
+        <span class="card-tag">PDF Output</span>
+      </div>
+      <div class="card-arrow">→</div>
+    </div>
+    <div class="entry-card" onclick="location.href='pages/qto.html'">
+      <div class="card-num">BUTTON 02 ——</div>
+      <div class="card-title">Drawing-Based Detailed QTO</div>
+      <div class="card-desc">Precise quantity takeoff from actual drawings. Manual grid entry, Excel paste, or AI drawing parser (your own API key). IS 1200 deductions auto-applied.</div>
+      <div class="card-tags">
+        <span class="card-tag">IS 1200</span>
+        <span class="card-tag">Manual Grid</span>
+        <span class="card-tag">Excel Paste</span>
+        <span class="card-tag">QS Engineer</span>
+      </div>
+      <div class="card-arrow">→</div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- MODULE OVERVIEW -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>All Modules</h2>
+      <span class="ph-tag">MVP TOOLKIT</span>
+    </div>
+    <div class="panel-body">
+      <div class="module-grid">
+        <div class="module-card" onclick="location.href='pages/budgetary.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">📐</div>
+          <div class="mc-title">Budgetary Estimate</div>
+          <div class="mc-desc">Thumb-rule cost for plot + floors + quality grade. PDF output.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/qto.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">📏</div>
+          <div class="mc-title">QTO Engine</div>
+          <div class="mc-desc">Spreadsheet grid. Manual entry / Excel paste. IS 1200 deductions.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/rate-analysis.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">💹</div>
+          <div class="mc-title">Rate Analysis</div>
+          <div class="mc-desc">CPWD DSR / Rajasthan BSR / Market rate. Unit rate calculator.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/boq.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">📋</div>
+          <div class="mc-title">BOQ Generator</div>
+          <div class="mc-desc">Auto BOQ from QTO + rates. Excel export (.xlsx). Printable PDF.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/billing.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">🧾</div>
+          <div class="mc-title">RA Billing</div>
+          <div class="mc-desc">Running Account bills. Security deposit 5%. TDS 1%. PDF output.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/reconciliation.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">⚖️</div>
+          <div class="mc-title">Reconciliation</div>
+          <div class="mc-desc">Theoretical vs actual site consumption. Wastage alerts.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/reference.html'">
+          <span class="mc-badge core">CORE</span>
+          <div class="mc-icon">📚</div>
+          <div class="mc-title">IS / CPWD Reference</div>
+          <div class="mc-desc">IS 1200 rules, mix design, dry volume factors, conversion tables.</div>
+        </div>
+        <div class="module-card" onclick="location.href='pages/settings.html'">
+          <span class="mc-badge opt">OPT</span>
+          <div class="mc-icon">⚙️</div>
+          <div class="mc-title">Master Settings + AI Auditor</div>
+          <div class="mc-desc">Project rates, regional multipliers. Optional AI compliance (your key).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCOPE TABLE -->
+  <div class="panel">
+    <div class="panel-header"><h2>Scope Boundary — Liability Guardrail</h2></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <tr><th>✅ ALLOWED IN SYSTEM</th><th>🚫 STRICTLY BLOCKED</th></tr>
+        <tr><td>Quantity Takeoff (QTO)</td><td>Structural design of any kind</td></tr>
+        <tr><td>BOQ Generation (budgetary + detailed)</td><td>Rebar diameter / stirrup spacing design</td></tr>
+        <tr><td>IS 1200 measurement rule automation</td><td>Footing / foundation optimization</td></tr>
+        <tr><td>Rate analysis (CPWD / BSR / Market)</td><td>Deflection / bending moment analysis</td></tr>
+        <tr><td>Material reconciliation & wastage audit</td><td>Load distribution calculations</td></tr>
+        <tr><td>Running Account (RA) billing</td><td>Structural safety certification</td></tr>
+        <tr><td>DPR / reports / dashboards</td><td>Any engineering approvals</td></tr>
+      </table>
+      <div class="alert block">
+        <div class="alert-icon">🚫</div>
+        <div><strong>Hard Architectural Wall</strong>No formula in this system approves, designs, or validates any structural element. This system automates measurement math only.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECH STACK -->
+  <div class="panel">
+    <div class="panel-header"><h2>Technology Stack</h2><span class="ph-tag">GITHUB PAGES READY</span></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <tr><th>Layer</th><th>Technology</th><th>AI Required?</th></tr>
+        <tr><td>Frontend</td><td>HTML5 + CSS3 + Vanilla JS</td><td><span class="tag-ok">NO</span></td></tr>
+        <tr><td>Storage</td><td>IndexedDB (auto-save) + JSON export</td><td><span class="tag-ok">NO</span></td></tr>
+        <tr><td>PDF Output</td><td>jsPDF (CDN)</td><td><span class="tag-ok">NO</span></td></tr>
+        <tr><td>Excel Export</td><td>SheetJS / xlsx (CDN)</td><td><span class="tag-ok">NO</span></td></tr>
+        <tr><td>Charts</td><td>Chart.js (CDN)</td><td><span class="tag-ok">NO</span></td></tr>
+        <tr><td>Hosting</td><td>GitHub Pages — free forever</td><td><span class="tag-ok">NO</span></td></tr>
+        <tr><td>Compliance Auditor</td><td>Optional — user's own API key only</td><td><span class="tag-opt">OPTIONAL</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  BuildFlow India &nbsp;·&nbsp; <span>IS 1200 · CPWD DSR · Rajasthan BSR</span> &nbsp;·&nbsp;
+  All data stored locally in your browser &nbsp;·&nbsp; Zero cloud · Zero AI tokens required &nbsp;·&nbsp;
+  <span>v1.0 · 2026</span>
+</footer>
+
+<script src="js/db.js"></script>
+<script>
+// Load project count from IndexedDB
+document.addEventListener('DOMContentLoaded', async () => {
+  if (window.BFdb) {
+    const projects = await BFdb.listProjects();
+    if (projects.length > 0) {
+      const badge = document.createElement('div');
+      badge.style.cssText = 'position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;font-family:var(--font-mono);font-size:11px;padding:8px 14px;border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,0.3);z-index:999;';
+      badge.textContent = `${projects.length} project(s) saved locally`;
+      document.body.appendChild(badge);
+      setTimeout(() => badge.remove(), 4000);
+    }
+  }
+});
+</script>
+</body>
+</html>

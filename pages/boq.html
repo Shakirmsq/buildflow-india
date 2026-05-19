@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BOQ Generator — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="../js/db.js"></script>
+<style>
+table.boq-table{width:100%;border-collapse:collapse;font-size:12px;}
+table.boq-table th{background:var(--navy);color:#fff;padding:8px 10px;font-family:var(--font-head);font-size:12px;}
+table.boq-table th.num{text-align:right;}
+table.boq-table td{padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+table.boq-table tr.group-row td{background:var(--navy-dark);color:var(--orange-light);font-family:var(--font-head);font-size:13px;font-weight:700;padding:8px 10px;}
+table.boq-table tr:hover:not(.group-row) td{background:rgba(27,58,107,0.04);}
+table.boq-table tr.subtotal-row td{background:#EBF4FB;font-weight:700;font-family:var(--font-head);}
+table.boq-table tfoot td{background:var(--navy-dark);color:#fff;font-weight:700;font-family:var(--font-head);font-size:14px;padding:10px;}
+table.boq-table input[type=number]{border:1px solid var(--border);border-radius:3px;padding:4px 6px;font-size:12px;font-family:var(--font-mono);width:100px;background:#fff;}
+table.boq-table input:focus{outline:none;border-color:var(--navy);}
+.boq-wrap{overflow-x:auto;margin:0 -18px;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a><a href="budgetary.html">Budgetary</a><a href="qto.html">QTO</a>
+    <a href="rate-analysis.html">Rate Analysis</a>
+    <a href="boq.html" class="active">BOQ</a>
+    <a href="billing.html">RA Billing</a><a href="reconciliation.html">Reconciliation</a>
+    <a href="reference.html">IS Ref</a><a href="settings.html">Settings</a>
+  </div>
+</nav>
+<div class="page-header">
+  <h1>📋 BOQ <span>Generator</span></h1>
+  <p>Bill of Quantities — Excel export (.xlsx) + PDF · CPWD/BSR rate-linked</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ Excel .xlsx Export</span>
+    <span class="ph-badge green">✓ PDF Export</span>
+    <span class="ph-badge gray">Enter quantities + rates → auto BOQ</span>
+  </div>
+</div>
+<div class="main">
+
+  <!-- PROJECT INFO -->
+  <div class="panel">
+    <div class="panel-header"><h2>Project Details</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Project / Client Name</label><input type="text" id="boq_proj" placeholder="e.g. Sharma Residence, Jodhpur"/></div>
+        <div class="form-group"><label>Contractor Name</label><input type="text" id="boq_cont" placeholder="Contractor firm name"/></div>
+        <div class="form-group"><label>BOQ Date</label><input type="date" id="boq_date"/></div>
+        <div class="form-group"><label>Prepared By</label><input type="text" id="boq_by" placeholder="QS / Engineer name"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOQ TABLE -->
+  <div class="panel">
+    <div class="panel-header"><h2>Bill of Quantities</h2><span class="ph-tag">EDITABLE</span></div>
+    <div class="panel-body">
+      <div class="alert info"><div class="alert-icon">ℹ</div>
+        <div>Enter quantities from QTO and rates from Rate Analysis. Amount = Qty × Rate. Add groups and items as needed. All data auto-saves to browser.</div>
+      </div>
+      <div class="boq-wrap">
+        <table class="boq-table" id="boq-table">
+          <thead>
+            <tr>
+              <th style="width:40px">SNo.</th>
+              <th>Item Description</th>
+              <th style="width:70px">Unit</th>
+              <th class="num" style="width:100px">Qty</th>
+              <th class="num" style="width:110px">Rate (₹)</th>
+              <th class="num" style="width:120px">Amount (₹)</th>
+              <th style="width:40px">Del</th>
+            </tr>
+          </thead>
+          <tbody id="boq-body"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">GRAND TOTAL</td>
+              <td class="num" id="boq-grand-total">₹0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-sm" onclick="addBOQGroup()">+ Add Group</button>
+        <button class="btn btn-outline btn-sm" onclick="addBOQItem()">+ Add Item</button>
+        <button class="btn btn-outline btn-sm" onclick="saveBOQ()">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="panel">
+    <div class="panel-header"><h2>BOQ Summary</h2></div>
+    <div class="panel-body">
+      <div class="result-grid" id="boq-summary-cards"></div>
+      <div class="divider"></div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="exportXLSX()">⬇ Download Excel (.xlsx)</button>
+        <button class="btn btn-orange" onclick="exportBOQPDF()">⬇ Download PDF</button>
+        <button class="btn btn-outline" onclick="location.href='billing.html'">→ Create RA Bill</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('boq_date').value = new Date().toISOString().split('T')[0];
+
+const UNITS = ['CUM','SQM','SQF','RMT','NOS','MT','KG','CFT','BAGS','LITRES','LS','SQF'];
+let boqRows = []; let bRowId = 0;
+
+// Default starter BOQ
+boqRows = [
+  {id:++bRowId, type:'group', desc:'A — EARTHWORK & PCC'},
+  {id:++bRowId, type:'item', sno:'1', desc:'Earthwork excavation in ordinary soil for foundation', unit:'CUM', qty:48.50, rate:320},
+  {id:++bRowId, type:'item', sno:'2', desc:'PCC M10 in foundation bed, 100mm thick', unit:'CUM', qty:6.20, rate:4800},
+  {id:++bRowId, type:'group', desc:'B — RCC WORKS'},
+  {id:++bRowId, type:'item', sno:'3', desc:'RCC M20 in column footings including form work', unit:'CUM', qty:18.40, rate:9200},
+  {id:++bRowId, type:'item', sno:'4', desc:'RCC M20 in columns (ground floor)', unit:'CUM', qty:7.80, rate:9400},
+  {id:++bRowId, type:'item', sno:'5', desc:'RCC M20 in beams and slabs (first floor)', unit:'CUM', qty:22.60, rate:9200},
+  {id:++bRowId, type:'item', sno:'6', desc:'Reinforcement Fe500 in all RCC works', unit:'MT', qty:4.20, rate:82000},
+  {id:++bRowId, type:'group', desc:'C — MASONRY & PLASTERING'},
+  {id:++bRowId, type:'item', sno:'7', desc:'230mm Brickwork CM 1:6 in superstructure', unit:'CUM', qty:38.50, rate:5800},
+  {id:++bRowId, type:'item', sno:'8', desc:'115mm Brickwork CM 1:6 in internal partitions', unit:'CUM', qty:12.40, rate:5600},
+  {id:++bRowId, type:'item', sno:'9', desc:'12mm Plaster CM 1:4 on internal walls and ceiling', unit:'SQM', qty:420.0, rate:185},
+  {id:++bRowId, type:'item', sno:'10', desc:'15mm Plaster CM 1:3 on external walls', unit:'SQM', qty:180.0, rate:210},
+  {id:++bRowId, type:'group', desc:'D — FLOORING & FINISHES'},
+  {id:++bRowId, type:'item', sno:'11', desc:'Vitrified tile flooring 600×600mm (standard)', unit:'SQM', qty:185.0, rate:680},
+  {id:++bRowId, type:'item', sno:'12', desc:'Dado tiles in toilets 300×450mm', unit:'SQM', qty:48.0, rate:520},
+  {id:++bRowId, type:'item', sno:'13', desc:'2-coat emulsion paint on interior walls/ceiling', unit:'SQM', qty:420.0, rate:95},
+  {id:++bRowId, type:'item', sno:'14', desc:'Texture paint on exterior walls', unit:'SQM', qty:180.0, rate:145},
+  {id:++bRowId, type:'group', desc:'E — WATERPROOFING'},
+  {id:++bRowId, type:'item', sno:'15', desc:'Waterproofing treatment on terrace (2-coat polymer)', unit:'SQM', qty:96.0, rate:380},
+  {id:++bRowId, type:'item', sno:'16', desc:'Waterproofing in toilet floors (integral)', unit:'SQM', qty:28.0, rate:420},
+];
+
+function recalcBOQ() {
+  let grandTotal = 0;
+  let groupTotals = {};
+  let currentGroup = '';
+  const groupSums = {};
+
+  boqRows.forEach(r => {
+    if (r.type === 'group') { currentGroup = r.desc; groupSums[r.desc] = 0; return; }
+    const amt = (parseFloat(r.qty)||0) * (parseFloat(r.rate)||0);
+    r.amount = amt;
+    grandTotal += amt;
+    if (currentGroup) groupSums[currentGroup] = (groupSums[currentGroup]||0) + amt;
+  });
+
+  const tbody = document.getElementById('boq-body');
+  tbody.innerHTML = '';
+  let itemNo = 0;
+  let curGrp = '';
+
+  boqRows.forEach(r => {
+    if (r.type === 'group') {
+      if (curGrp && groupSums[curGrp] > 0) {
+        tbody.innerHTML += `<tr class="subtotal-row">
+          <td colspan="5" style="text-align:right;font-size:12px;">Sub-Total: ${curGrp}</td>
+          <td class="num">₹${Math.round(groupSums[curGrp]).toLocaleString('en-IN')}</td><td></td>
+        </tr>`;
+      }
+      curGrp = r.desc;
+      tbody.innerHTML += `<tr class="group-row">
+        <td colspan="6">${r.desc}</td>
+        <td><button onclick="deleteBOQRow(${r.id})" style="background:rgba(255,255,255,0.1);border:none;border-radius:3px;padding:2px 7px;cursor:pointer;color:rgba(255,255,255,0.7);">✕</button></td>
+      </tr>`;
+      return;
+    }
+    itemNo++;
+    const amt = r.amount || 0;
+    const unitOpts = UNITS.map(u=>`<option ${r.unit===u?'selected':''}>${u}</option>`).join('');
+    tbody.innerHTML += `<tr>
+      <td style="text-align:center;color:var(--text3);font-family:var(--font-mono);font-size:11px;">${itemNo}</td>
+      <td><input type="text" value="${r.desc||''}" style="width:100%;border:1px solid transparent;background:transparent;font-size:12px;padding:2px 4px;" onfocus="this.style.borderColor='var(--navy)';this.style.background='#fff'" onblur="this.style.borderColor='transparent';this.style.background='transparent'" onchange="updateBOQRow(${r.id},'desc',this.value)"/></td>
+      <td><select style="border:1px solid var(--border);border-radius:3px;font-size:11px;padding:2px 4px;" onchange="updateBOQRow(${r.id},'unit',this.value)">${unitOpts}</select></td>
+      <td class="num"><input type="number" value="${r.qty||0}" step="0.01" onchange="updateBOQRow(${r.id},'qty',this.value)"/></td>
+      <td class="num"><input type="number" value="${r.rate||0}" step="1" onchange="updateBOQRow(${r.id},'rate',this.value)"/></td>
+      <td class="num" style="font-weight:700;color:var(--navy);">₹${Math.round(amt).toLocaleString('en-IN')}</td>
+      <td><button onclick="deleteBOQRow(${r.id})" style="background:var(--red-bg);border:none;border-radius:3px;padding:3px 7px;cursor:pointer;color:var(--red);font-weight:700;">✕</button></td>
+    </tr>`;
+  });
+
+  if (curGrp && groupSums[curGrp] > 0) {
+    tbody.innerHTML += `<tr class="subtotal-row">
+      <td colspan="5" style="text-align:right;font-size:12px;">Sub-Total: ${curGrp}</td>
+      <td class="num">₹${Math.round(groupSums[curGrp]).toLocaleString('en-IN')}</td><td></td>
+    </tr>`;
+  }
+
+  document.getElementById('boq-grand-total').textContent = '₹' + Math.round(grandTotal).toLocaleString('en-IN');
+
+  // Summary cards
+  const items = boqRows.filter(r=>r.type==='item');
+  const cards = [
+    {label:'Total BOQ Items', value: items.length, unit:'line items', highlight:false},
+    {label:'Grand Total', value:'₹'+Math.round(grandTotal).toLocaleString('en-IN'), unit:'before taxes', highlight:true},
+    {label:'Average Item Rate', value:'₹'+Math.round(grandTotal/(items.length||1)).toLocaleString('en-IN'), unit:'per item avg', highlight:false},
+  ];
+  document.getElementById('boq-summary-cards').innerHTML = cards.map(c=>`
+    <div class="result-card ${c.highlight?'highlight':''}">
+      <div class="rc-label">${c.label}</div>
+      <div class="rc-value">${c.value}</div>
+      <div class="rc-unit">${c.unit}</div>
+    </div>`).join('');
+
+  return { grandTotal, groupSums };
+}
+
+function updateBOQRow(id, field, value) {
+  const row = boqRows.find(r=>r.id===id);
+  if (row) { row[field] = field==='qty'||field==='rate' ? parseFloat(value)||0 : value; recalcBOQ(); }
+}
+
+function deleteBOQRow(id) { boqRows = boqRows.filter(r=>r.id!==id); recalcBOQ(); }
+
+function addBOQGroup() {
+  const name = prompt('Group name:', 'New Group');
+  if (!name) return;
+  boqRows.push({id:++bRowId, type:'group', desc:name});
+  recalcBOQ();
+}
+
+function addBOQItem() {
+  boqRows.push({id:++bRowId, type:'item', desc:'New Item', unit:'CUM', qty:0, rate:0});
+  recalcBOQ();
+}
+
+async function saveBOQ() {
+  const proj = {
+    id: window._boqProjId || null,
+    name: document.getElementById('boq_proj').value || 'BOQ Project',
+    type: 'boq',
+    contractor: document.getElementById('boq_cont').value,
+    date: document.getElementById('boq_date').value,
+    by: document.getElementById('boq_by').value,
+    rows: boqRows
+  };
+  await BFdb.saveProject(proj);
+  window._boqProjId = proj.id;
+  alert('BOQ saved locally!');
+}
+
+function exportXLSX() {
+  const wb = XLSX.utils.book_new();
+  const wsData = [
+    ['BuildFlow India — Bill of Quantities'],
+    ['Project:', document.getElementById('boq_proj').value],
+    ['Contractor:', document.getElementById('boq_cont').value],
+    ['Date:', document.getElementById('boq_date').value],
+    ['Prepared By:', document.getElementById('boq_by').value],
+    [],
+    ['SNo.', 'Description', 'Unit', 'Quantity', 'Rate (₹)', 'Amount (₹)']
+  ];
+  let sno = 0;
+  let grand = 0;
+  boqRows.forEach(r => {
+    if (r.type==='group') { wsData.push(['', r.desc, '', '', '', '']); return; }
+    sno++;
+    const amt = (r.qty||0)*(r.rate||0);
+    grand += amt;
+    wsData.push([sno, r.desc, r.unit, r.qty||0, r.rate||0, Math.round(amt)]);
+  });
+  wsData.push([]);
+  wsData.push(['', '', '', '', 'GRAND TOTAL', Math.round(grand)]);
+  wsData.push([]);
+  wsData.push(['NOTE: This BOQ is for reference. Verify all quantities before contract finalization.']);
+
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols'] = [{wch:6},{wch:50},{wch:10},{wch:12},{wch:14},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, ws, 'BOQ');
+  const proj = document.getElementById('boq_proj').value || 'Project';
+  XLSX.writeFile(wb, `BOQ_${proj.replace(/\s+/g,'_')}_${document.getElementById('boq_date').value}.xlsx`);
+}
+
+function exportBOQPDF() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+  let y = 10;
+
+  doc.setFillColor(27,58,107); doc.rect(0,0,210,30,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text('BuildFlow India — Bill of Quantities',14,14);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text(`Project: ${document.getElementById('boq_proj').value}  |  Date: ${document.getElementById('boq_date').value}  |  By: ${document.getElementById('boq_by').value}`,14,22);
+  y = 36;
+
+  doc.setFontSize(9); doc.setTextColor(30,30,30);
+  doc.setFillColor(27,58,107); doc.rect(14,y-4,182,7,'F');
+  doc.setTextColor(255,255,255);
+  doc.text('SNo.',16,y+1); doc.text('Description',28,y+1); doc.text('Unit',120,y+1);
+  doc.text('Qty',136,y+1); doc.text('Rate',154,y+1); doc.text('Amount(₹)',172,y+1);
+  y+=8;
+
+  let sno=0, grand=0;
+  boqRows.forEach((r,i) => {
+    if (y > 270) { doc.addPage(); y = 20; }
+    if (r.type==='group') {
+      doc.setFillColor(15,36,68); doc.rect(14,y-4,182,7,'F');
+      doc.setTextColor(245,166,35); doc.setFont('helvetica','bold');
+      doc.text(r.desc,16,y+1); y+=8;
+      doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+      return;
+    }
+    sno++;
+    const amt = (r.qty||0)*(r.rate||0); grand+=amt;
+    if(i%2===0){doc.setFillColor(232,237,245);doc.rect(14,y-4,182,7,'F');}
+    doc.setTextColor(30,30,30);
+    doc.text(String(sno),16,y+1);
+    doc.text(doc.splitTextToSize(r.desc,88)[0],28,y+1);
+    doc.text(r.unit||'',120,y+1);
+    doc.text(String(r.qty||0),136,y+1);
+    doc.text(String(r.rate||0),154,y+1);
+    doc.text('₹'+Math.round(amt).toLocaleString('en-IN'),172,y+1);
+    y+=7;
+  });
+
+  y+=4;
+  doc.setFillColor(15,36,68); doc.rect(14,y-4,182,9,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  doc.text('GRAND TOTAL',16,y+2);
+  doc.text('₹'+Math.round(grand).toLocaleString('en-IN'),172,y+2);
+  y+=14;
+  doc.setFontSize(8); doc.setTextColor(150,150,150); doc.setFont('helvetica','normal');
+  doc.text('NOTE: Quantities to be verified against actual drawings. Rates as per CPWD DSR/BSR/Market rates.',14,y);
+
+  const proj = document.getElementById('boq_proj').value || 'Project';
+  doc.save(`BOQ_${proj.replace(/\s+/g,'_')}.pdf`);
+}
+
+recalcBOQ();
+</script>
+</body>
+</html>

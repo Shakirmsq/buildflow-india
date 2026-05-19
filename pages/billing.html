@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RA Billing — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="../js/db.js"></script>
+<style>
+table.ra{width:100%;border-collapse:collapse;font-size:12px;}
+table.ra th{background:var(--navy);color:#fff;padding:8px 10px;font-family:var(--font-head);font-size:12px;white-space:nowrap;}
+table.ra th.num{text-align:right;}
+table.ra td{padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+table.ra tr.group-row td{background:var(--navy-dark);color:var(--orange-light);font-family:var(--font-head);font-size:13px;font-weight:700;padding:7px 10px;}
+table.ra tr:hover:not(.group-row) td{background:rgba(27,58,107,0.04);}
+table.ra tfoot td{background:var(--navy-dark);color:#fff;font-weight:700;font-family:var(--font-head);padding:9px 10px;}
+table.ra tfoot td.num{text-align:right;}
+table.ra input[type=number]{border:1px solid var(--border);border-radius:3px;padding:4px 6px;font-size:12px;font-family:var(--font-mono);width:90px;background:#fff;}
+table.ra input:focus{outline:none;border-color:var(--navy);}
+.deduction-box{background:var(--surface2);border-radius:8px;padding:16px;margin-top:16px;}
+.deduction-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.deduction-row:last-child{border-bottom:none;}
+.deduction-row .label{color:var(--text2);}
+.deduction-row .value{font-family:var(--font-mono);font-weight:600;}
+.deduction-row.total{background:var(--navy);color:#fff;border-radius:6px;padding:10px 14px;margin-top:8px;}
+.deduction-row.total .label{color:rgba(255,255,255,0.8);}
+.deduction-row.total .value{color:var(--orange-light);font-size:18px;}
+.deduction-row.deduct .value{color:var(--red);}
+.ra-wrap{overflow-x:auto;margin:0 -18px;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a><a href="budgetary.html">Budgetary</a><a href="qto.html">QTO</a>
+    <a href="rate-analysis.html">Rate Analysis</a><a href="boq.html">BOQ</a>
+    <a href="billing.html" class="active">RA Billing</a>
+    <a href="reconciliation.html">Reconciliation</a><a href="reference.html">IS Ref</a><a href="settings.html">Settings</a>
+  </div>
+</nav>
+<div class="page-header">
+  <h1>🧾 Running Account <span>Billing</span></h1>
+  <p>Interim RA Bills · Security Deposit 5% · TDS 1% · PDF signature-ready output</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ Cumulative Qty Tracking</span>
+    <span class="ph-badge green">✓ Auto Deductions</span>
+    <span class="ph-badge green">✓ PDF RA Bill Output</span>
+    <span class="ph-badge gray">Formula: Net Due = (Cum Qty − Prev Certified) × Rate − SD(5%) − TDS(1%)</span>
+  </div>
+</div>
+<div class="main">
+
+  <!-- BILL HEADER -->
+  <div class="panel">
+    <div class="panel-header"><h2>Bill Header</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Project / Work Name</label><input type="text" id="ra_proj" placeholder="e.g. Construction of G+1 Residence"/></div>
+        <div class="form-group"><label>Client / Owner Name</label><input type="text" id="ra_client" placeholder="Client name"/></div>
+        <div class="form-group"><label>Contractor Name</label><input type="text" id="ra_cont" placeholder="Contractor firm/person"/></div>
+        <div class="form-group"><label>Bill No.</label><input type="text" id="ra_billno" value="RA-01"/></div>
+        <div class="form-group"><label>Bill Date</label><input type="date" id="ra_date"/></div>
+        <div class="form-group"><label>Period (From — To)</label><input type="text" id="ra_period" placeholder="e.g. 01-Apr-2026 to 30-Apr-2026"/></div>
+        <div class="form-group"><label>Security Deposit (%)</label><input type="number" id="ra_sd" value="5" step="0.5" onchange="recalcRA()"/></div>
+        <div class="form-group"><label>TDS Deduction (%)</label><input type="number" id="ra_tds" value="1" step="0.5" onchange="recalcRA()"/></div>
+        <div class="form-group"><label>Other Deductions (₹)</label><input type="number" id="ra_other" value="0" onchange="recalcRA()"/></div>
+        <div class="form-group"><label>Other Deduction Remarks</label><input type="text" id="ra_other_remark" placeholder="e.g. Advance recovery"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RA ITEMS TABLE -->
+  <div class="panel">
+    <div class="panel-header"><h2>Certified Quantities</h2><span class="ph-tag">CURRENT BILL</span></div>
+    <div class="panel-body">
+      <div class="formula-box">
+        Net Due = (Cumulative Qty − Previously Certified Qty) × Analyzed Rate − Security Deposit (SD%) − TDS (TDS%)
+      </div>
+      <div class="ra-wrap">
+        <table class="ra" id="ra-table">
+          <thead>
+            <tr>
+              <th style="width:36px">SNo.</th>
+              <th>Item Description</th>
+              <th style="width:60px">Unit</th>
+              <th class="num" style="width:90px">BOQ Qty</th>
+              <th class="num" style="width:100px">Prev Certified</th>
+              <th class="num" style="width:100px">Cum Qty (This Bill)</th>
+              <th class="num" style="width:80px">This Bill Qty</th>
+              <th class="num" style="width:100px">Rate (₹)</th>
+              <th class="num" style="width:110px">Amount (₹)</th>
+              <th style="width:36px">Del</th>
+            </tr>
+          </thead>
+          <tbody id="ra-body"></tbody>
+          <tfoot>
+            <tr><td colspan="8">GROSS BILL VALUE (This Bill)</td><td class="num" id="ra-gross">₹0</td><td></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-sm" onclick="addRAGroup()">+ Add Group</button>
+        <button class="btn btn-outline btn-sm" onclick="addRAItem()">+ Add Item</button>
+        <button class="btn btn-outline btn-sm" onclick="recalcRA()">↺ Recalculate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDUCTION SUMMARY -->
+  <div class="panel">
+    <div class="panel-header"><h2>Bill Summary & Deductions</h2></div>
+    <div class="panel-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+        <div>
+          <div class="deduction-box">
+            <div class="deduction-row"><span class="label">Gross Bill Value (This Bill)</span><span class="value" id="sum-gross">₹0</span></div>
+            <div class="deduction-row deduct"><span class="label">Less: Security Deposit (<span id="sum-sd-pct">5</span>%)</span><span class="value" id="sum-sd">−₹0</span></div>
+            <div class="deduction-row deduct"><span class="label">Less: TDS (<span id="sum-tds-pct">1</span>%)</span><span class="value" id="sum-tds">−₹0</span></div>
+            <div class="deduction-row deduct"><span class="label">Less: Other Deductions</span><span class="value" id="sum-other">−₹0</span></div>
+            <div class="deduction-row total"><span class="label">NET LIQUID PAYMENT DUE</span><span class="value" id="sum-net">₹0</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="result-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="result-card"><div class="rc-label">Gross Bill</div><div class="rc-value" id="rc-gross" style="font-size:16px;">₹0</div></div>
+            <div class="result-card"><div class="rc-label">SD Held</div><div class="rc-value" id="rc-sd" style="font-size:16px;color:var(--red);">₹0</div></div>
+            <div class="result-card"><div class="rc-label">TDS</div><div class="rc-value" id="rc-tds" style="font-size:16px;color:var(--red);">₹0</div></div>
+            <div class="result-card highlight"><div class="rc-label">Net Payable</div><div class="rc-value" id="rc-net" style="font-size:16px;">₹0</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveRA()">💾 Save Bill</button>
+        <button class="btn btn-orange" onclick="exportRAPDF()">⬇ Download PDF RA Bill</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('ra_date').value = new Date().toISOString().split('T')[0];
+
+const RA_UNITS = ['CUM','SQM','RMT','NOS','MT','KG','CFT','BAGS','LS','SQF'];
+let raRows = []; let rRowId = 0;
+
+// Starter data
+raRows = [
+  {id:++rRowId, type:'group', desc:'A — EARTHWORK & PCC'},
+  {id:++rRowId, type:'item', desc:'Earthwork excavation in ordinary soil', unit:'CUM', boq_qty:48.50, prev_cert:0, cum_qty:32.00, rate:320},
+  {id:++rRowId, type:'item', desc:'PCC M10 in foundation bed, 100mm thick', unit:'CUM', boq_qty:6.20, prev_cert:0, cum_qty:4.80, rate:4800},
+  {id:++rRowId, type:'group', desc:'B — RCC WORKS'},
+  {id:++rRowId, type:'item', desc:'RCC M20 in column footings including formwork', unit:'CUM', boq_qty:18.40, prev_cert:0, cum_qty:14.20, rate:9200},
+  {id:++rRowId, type:'item', desc:'RCC M20 in columns (ground floor)', unit:'CUM', boq_qty:7.80, prev_cert:0, cum_qty:5.40, rate:9400},
+  {id:++rRowId, type:'item', desc:'Reinforcement Fe500 in all RCC works', unit:'MT', boq_qty:4.20, prev_cert:0, cum_qty:2.80, rate:82000},
+  {id:++rRowId, type:'group', desc:'C — MASONRY'},
+  {id:++rRowId, type:'item', desc:'230mm Brickwork CM 1:6 in superstructure', unit:'CUM', boq_qty:38.50, prev_cert:0, cum_qty:18.60, rate:5800},
+];
+
+function recalcRA() {
+  let gross = 0;
+  const tbody = document.getElementById('ra-body');
+  tbody.innerHTML = '';
+  let sno = 0;
+
+  raRows.forEach(r => {
+    if (r.type === 'group') {
+      tbody.innerHTML += `<tr class="group-row">
+        <td colspan="9">${r.desc}</td>
+        <td><button onclick="deleteRARow(${r.id})" style="background:rgba(255,255,255,0.1);border:none;border-radius:3px;padding:2px 7px;cursor:pointer;color:rgba(255,255,255,0.7)">✕</button></td>
+      </tr>`;
+      return;
+    }
+    sno++;
+    const prev = parseFloat(r.prev_cert)||0;
+    const cum  = parseFloat(r.cum_qty)||0;
+    const thisBill = Math.max(0, cum - prev);
+    const rate = parseFloat(r.rate)||0;
+    const amt  = thisBill * rate;
+    gross += amt;
+    r.this_bill = thisBill;
+    r.amount = amt;
+
+    const pct = r.boq_qty > 0 ? Math.round(cum/r.boq_qty*100) : 0;
+    const overBoQ = cum > (r.boq_qty||0);
+    const unitOpts = RA_UNITS.map(u=>`<option ${r.unit===u?'selected':''}>${u}</option>`).join('');
+
+    tbody.innerHTML += `<tr>
+      <td style="text-align:center;color:var(--text3);font-family:var(--font-mono);font-size:11px;">${sno}</td>
+      <td>
+        <div style="font-size:12px;">${r.desc}</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px;">BOQ Qty: ${r.boq_qty||0} ${r.unit||''} &nbsp;|&nbsp; Progress: <span style="color:${overBoQ?'var(--red)':'var(--green)'};">${pct}%</span></div>
+      </td>
+      <td><select style="border:1px solid var(--border);border-radius:3px;font-size:11px;padding:2px;" onchange="updateRARow(${r.id},'unit',this.value)">${unitOpts}</select></td>
+      <td class="num" style="color:var(--text3);">${r.boq_qty||0}</td>
+      <td class="num"><input type="number" value="${prev}" step="0.01" onchange="updateRARow(${r.id},'prev_cert',this.value)"/></td>
+      <td class="num"><input type="number" value="${cum}" step="0.01" onchange="updateRARow(${r.id},'cum_qty',this.value)" style="${overBoQ?'border-color:var(--red);background:#FDE8E8;':''}"/></td>
+      <td class="num" style="font-weight:600;color:var(--navy);">${thisBill.toFixed(2)}</td>
+      <td class="num"><input type="number" value="${rate}" step="1" onchange="updateRARow(${r.id},'rate',this.value)"/></td>
+      <td class="num" style="font-weight:700;color:var(--navy);">₹${Math.round(amt).toLocaleString('en-IN')}</td>
+      <td><button onclick="deleteRARow(${r.id})" style="background:var(--red-bg);border:none;border-radius:3px;padding:3px 7px;cursor:pointer;color:var(--red);font-weight:700;">✕</button></td>
+    </tr>`;
+  });
+
+  document.getElementById('ra-gross').textContent = '₹' + Math.round(gross).toLocaleString('en-IN');
+
+  // Deductions
+  const sdPct  = parseFloat(document.getElementById('ra_sd').value)||5;
+  const tdsPct = parseFloat(document.getElementById('ra_tds').value)||1;
+  const other  = parseFloat(document.getElementById('ra_other').value)||0;
+  const sd  = Math.round(gross * sdPct / 100);
+  const tds = Math.round(gross * tdsPct / 100);
+  const net = Math.round(gross - sd - tds - other);
+
+  document.getElementById('sum-gross').textContent = '₹'+Math.round(gross).toLocaleString('en-IN');
+  document.getElementById('sum-sd-pct').textContent = sdPct;
+  document.getElementById('sum-tds-pct').textContent = tdsPct;
+  document.getElementById('sum-sd').textContent  = '−₹'+sd.toLocaleString('en-IN');
+  document.getElementById('sum-tds').textContent = '−₹'+tds.toLocaleString('en-IN');
+  document.getElementById('sum-other').textContent = '−₹'+other.toLocaleString('en-IN');
+  document.getElementById('sum-net').textContent = '₹'+net.toLocaleString('en-IN');
+  document.getElementById('rc-gross').textContent = '₹'+Math.round(gross).toLocaleString('en-IN');
+  document.getElementById('rc-sd').textContent   = '₹'+sd.toLocaleString('en-IN');
+  document.getElementById('rc-tds').textContent  = '₹'+tds.toLocaleString('en-IN');
+  document.getElementById('rc-net').textContent  = '₹'+net.toLocaleString('en-IN');
+
+  window._ra_summary = { gross, sd, tds, other, net, sdPct, tdsPct };
+}
+
+function updateRARow(id, field, value) {
+  const row = raRows.find(r=>r.id===id);
+  if (row) {
+    row[field] = ['prev_cert','cum_qty','rate','boq_qty'].includes(field) ? parseFloat(value)||0 : value;
+    recalcRA();
+  }
+}
+function deleteRARow(id) { raRows = raRows.filter(r=>r.id!==id); recalcRA(); }
+
+function addRAGroup() {
+  const name = prompt('Group name:','New Group');
+  if (!name) return;
+  raRows.push({id:++rRowId, type:'group', desc:name});
+  recalcRA();
+}
+function addRAItem() {
+  raRows.push({id:++rRowId, type:'item', desc:'New Item', unit:'CUM', boq_qty:0, prev_cert:0, cum_qty:0, rate:0});
+  recalcRA();
+}
+
+async function saveRA() {
+  const bill = {
+    id: window._raProjId || null,
+    name: document.getElementById('ra_proj').value || 'RA Bill',
+    type: 'ra_bill',
+    billno: document.getElementById('ra_billno').value,
+    date: document.getElementById('ra_date').value,
+    client: document.getElementById('ra_client').value,
+    contractor: document.getElementById('ra_cont').value,
+    period: document.getElementById('ra_period').value,
+    rows: raRows,
+    summary: window._ra_summary
+  };
+  await BFdb.saveProject(bill);
+  window._raProjId = bill.id;
+  alert('RA Bill saved locally!');
+}
+
+function numWords(n) {
+  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  if(n===0)return'Zero';
+  function h(n){
+    if(n===0)return'';
+    if(n<20)return a[n]+' ';
+    if(n<100)return b[Math.floor(n/10)]+' '+(a[n%10]?a[n%10]+' ':'');
+    return a[Math.floor(n/100)]+' Hundred '+(n%100?h(n%100):'');
+  }
+  let str='',rem=n;
+  if(rem>=10000000){str+=h(Math.floor(rem/10000000))+'Crore ';rem%=10000000;}
+  if(rem>=100000){str+=h(Math.floor(rem/100000))+'Lakh ';rem%=100000;}
+  if(rem>=1000){str+=h(Math.floor(rem/1000))+'Thousand ';rem%=1000;}
+  str+=h(rem);
+  return str.trim()+' Only';
+}
+
+function exportRAPDF() {
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+  const s = window._ra_summary || {gross:0,sd:0,tds:0,other:0,net:0,sdPct:5,tdsPct:1};
+  let y = 10;
+
+  // Header
+  doc.setFillColor(27,58,107); doc.rect(0,0,210,36,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text('RUNNING ACCOUNT BILL',14,14);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text('BuildFlow India · IS 1200 / CPWD Compliant Billing',14,22);
+  doc.setTextColor(245,166,35); doc.setFontSize(12); doc.setFont('helvetica','bold');
+  doc.text(document.getElementById('ra_billno').value, 196, 14, {align:'right'});
+  doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text(document.getElementById('ra_date').value, 196, 22, {align:'right'});
+  y = 42;
+
+  // Project info box
+  doc.setFillColor(232,237,245); doc.rect(14,y-4,182,24,'F');
+  doc.setTextColor(27,58,107); doc.setFontSize(9); doc.setFont('helvetica','bold');
+  doc.text('PROJECT:', 16, y+1); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,30);
+  doc.text(document.getElementById('ra_proj').value, 44, y+1);
+  doc.setFont('helvetica','bold'); doc.setTextColor(27,58,107);
+  doc.text('CLIENT:', 16, y+8); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,30);
+  doc.text(document.getElementById('ra_client').value, 44, y+8);
+  doc.setFont('helvetica','bold'); doc.setTextColor(27,58,107);
+  doc.text('CONTRACTOR:', 110, y+1); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,30);
+  doc.text(document.getElementById('ra_cont').value, 148, y+1);
+  doc.setFont('helvetica','bold'); doc.setTextColor(27,58,107);
+  doc.text('PERIOD:', 110, y+8); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,30);
+  doc.text(document.getElementById('ra_period').value, 148, y+8);
+  doc.setFont('helvetica','bold'); doc.setTextColor(27,58,107);
+  doc.text('BILL NO.:', 16, y+15); doc.setFont('helvetica','normal'); doc.setTextColor(30,30,30);
+  doc.text(document.getElementById('ra_billno').value, 44, y+15);
+  y += 28;
+
+  // Table header
+  doc.setFillColor(27,58,107); doc.rect(14,y-4,182,7,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(8);
+  doc.text('SNo.',16,y+1); doc.text('Description',28,y+1);
+  doc.text('Unit',100,y+1); doc.text('Prev',112,y+1); doc.text('Cum Qty',126,y+1);
+  doc.text('This Bill',142,y+1); doc.text('Rate',158,y+1); doc.text('Amount(₹)',174,y+1);
+  y += 8;
+
+  let sno=0;
+  raRows.forEach((r,i) => {
+    if (y > 240) { doc.addPage(); y = 20; }
+    if (r.type==='group') {
+      doc.setFillColor(15,36,68); doc.rect(14,y-4,182,7,'F');
+      doc.setTextColor(245,166,35); doc.setFont('helvetica','bold');
+      doc.text(r.desc, 16, y+1); y+=8;
+      doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+      return;
+    }
+    sno++;
+    const thisBill = Math.max(0,(parseFloat(r.cum_qty)||0)-(parseFloat(r.prev_cert)||0));
+    const amt = thisBill * (parseFloat(r.rate)||0);
+    if(i%2===0){doc.setFillColor(232,237,245);doc.rect(14,y-4,182,7,'F');}
+    doc.setTextColor(30,30,30); doc.setFont('helvetica','normal'); doc.setFontSize(8);
+    doc.text(String(sno),16,y+1);
+    doc.text(doc.splitTextToSize(r.desc,68)[0],28,y+1);
+    doc.text(r.unit||'',100,y+1);
+    doc.text(String(r.prev_cert||0),112,y+1);
+    doc.text(String(r.cum_qty||0),126,y+1);
+    doc.text(thisBill.toFixed(2),142,y+1);
+    doc.text(String(r.rate||0),158,y+1);
+    doc.text('₹'+Math.round(amt).toLocaleString('en-IN'),174,y+1);
+    y+=7;
+  });
+
+  y+=4;
+  // Gross total
+  doc.setFillColor(15,36,68); doc.rect(14,y-4,182,8,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(9);
+  doc.text('GROSS BILL VALUE',16,y+1);
+  doc.text('₹'+Math.round(s.gross).toLocaleString('en-IN'),196,y+1,{align:'right'});
+  y+=12;
+
+  // Deductions
+  doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(27,58,107);
+  doc.text('DEDUCTIONS',14,y); y+=6;
+
+  const dedRows = [
+    [`Security Deposit @ ${s.sdPct}%`, '−₹'+s.sd.toLocaleString('en-IN')],
+    [`TDS Deduction @ ${s.tdsPct}%`, '−₹'+s.tds.toLocaleString('en-IN')],
+    [`Other Deductions (${document.getElementById('ra_other_remark').value||'—'})`, '−₹'+(s.other||0).toLocaleString('en-IN')],
+  ];
+  dedRows.forEach((row,i) => {
+    if(i%2===0){doc.setFillColor(254,240,220);doc.rect(14,y-4,182,7,'F');}
+    doc.setTextColor(30,30,30); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    doc.text(row[0],16,y+1); doc.text(row[1],196,y+1,{align:'right'}); y+=7;
+  });
+  y+=2;
+  doc.setFillColor(30,132,73); doc.rect(14,y-4,182,12,'F');
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('NET LIQUID PAYMENT DUE',16,y+3);
+  doc.text('₹'+Math.round(s.net).toLocaleString('en-IN'),196,y+3,{align:'right'});
+  y+=16;
+
+  doc.setFontSize(9); doc.setTextColor(30,30,30); doc.setFont('helvetica','normal');
+  doc.text('Amount in Words: '+numWords(Math.round(s.net)),14,y); y+=10;
+
+  // Signature blocks
+  doc.setDrawColor(150,150,150);
+  doc.line(14,y+20,60,y+20); doc.line(80,y+20,130,y+20); doc.line(150,y+20,196,y+20);
+  doc.setFontSize(8); doc.setTextColor(100,100,100);
+  doc.text('Contractor',14,y+25); doc.text('Engineer / QS',80,y+25); doc.text('Owner / Client',150,y+25);
+
+  y+=35;
+  doc.setFontSize(7); doc.setTextColor(150,150,150);
+  doc.text('Generated by BuildFlow India · All deductions as per agreement · Verify quantities before payment',14,y);
+
+  doc.save(`RA_Bill_${document.getElementById('ra_billno').value}_${document.getElementById('ra_proj').value.replace(/\s+/g,'_')}.pdf`);
+}
+
+recalcRA();
+</script>
+</body>
+</html>

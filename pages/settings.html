@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Settings — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<script src="../js/db.js"></script>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a><a href="budgetary.html">Budgetary</a><a href="qto.html">QTO</a>
+    <a href="rate-analysis.html">Rate Analysis</a><a href="boq.html">BOQ</a><a href="billing.html">RA Billing</a>
+    <a href="reconciliation.html">Reconciliation</a><a href="reference.html">IS Ref</a>
+    <a href="settings.html" class="active">Settings</a>
+  </div>
+</nav>
+<div class="page-header">
+  <h1>⚙️ Master <span>Settings</span></h1>
+  <p>Market rates · Regional multipliers · Project management · Optional AI Compliance Auditor</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ All data stored locally in browser</span>
+    <span class="ph-badge green">✓ Export / Import backup</span>
+    <span class="ph-badge orange">AI: Optional — Your API key only</span>
+  </div>
+</div>
+<div class="main">
+
+  <!-- MASTER RATES -->
+  <div class="panel">
+    <div class="panel-header"><h2>Master Market Rates</h2><span class="ph-tag">AFFECTS ALL MODULES</span></div>
+    <div class="panel-body">
+      <div class="alert info"><div class="alert-icon">ℹ</div><div>These rates propagate to Rate Analysis and BOQ modules. Update regularly with actual market rates for your region.</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Cement OPC 53 Grade (₹ per 50kg bag)</label><input type="number" id="s_cement" placeholder="e.g. 420"/></div>
+        <div class="form-group"><label>Steel Fe500 (₹ per MT)</label><input type="number" id="s_steel" placeholder="e.g. 68000"/></div>
+        <div class="form-group"><label>Sand Fine Aggregate (₹ per CFT)</label><input type="number" id="s_sand" placeholder="e.g. 45"/></div>
+        <div class="form-group"><label>Coarse Aggregate 20mm (₹ per CFT)</label><input type="number" id="s_agg" placeholder="e.g. 38"/></div>
+        <div class="form-group"><label>Bricks 230×115×75mm (₹ per 1000 NOS)</label><input type="number" id="s_brick" placeholder="e.g. 7500"/></div>
+        <div class="form-group"><label>Labour Rate All-in (₹ per sqft BUA)</label><input type="number" id="s_labour" placeholder="e.g. 180"/></div>
+        <div class="form-group"><label>Contractor Margin (%)</label><input type="number" id="s_margin" placeholder="e.g. 15"/></div>
+        <div class="form-group"><label>Security Deposit default (%)</label><input type="number" id="s_sd" placeholder="e.g. 5"/></div>
+        <div class="form-group"><label>TDS Deduction default (%)</label><input type="number" id="s_tds" placeholder="e.g. 1"/></div>
+        <div class="form-group"><label>Regional Cost Multiplier</label><input type="number" id="s_regmult" step="0.01" placeholder="e.g. 1.08"/></div>
+        <div class="form-group"><label>Paint Primer Coverage (SQM per litre)</label><input type="number" id="s_primer" placeholder="e.g. 11"/></div>
+        <div class="form-group"><label>Paint Emulsion Coverage (SQM per litre)</label><input type="number" id="s_emulsion" placeholder="e.g. 13"/></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveAllRates()">💾 Save All Rates</button>
+        <button class="btn btn-outline" onclick="resetRates()">↺ Reset to Defaults</button>
+      </div>
+      <div id="rates-saved-msg" style="display:none" class="alert success"><div class="alert-icon">✓</div><div><strong>Rates saved.</strong> All modules updated.</div></div>
+    </div>
+  </div>
+
+  <!-- PROJECT MANAGER -->
+  <div class="panel">
+    <div class="panel-header"><h2>Saved Projects</h2><span class="ph-tag">LOCAL STORAGE</span></div>
+    <div class="panel-body">
+      <div id="proj-list">
+        <div class="alert info"><div class="alert-icon">ℹ</div><div>Loading saved projects...</div></div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="exportAllData()">⬇ Export All Data (JSON backup)</button>
+        <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">⬆ Import Backup</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)"/>
+      </div>
+      <div class="alert warn" style="margin-top:8px;">
+        <div class="alert-icon">⚠</div>
+        <div><strong>Backup Reminder:</strong> All data is stored in your browser's local storage (IndexedDB). Clearing browser data will erase your projects. Export a JSON backup regularly.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI COMPLIANCE AUDITOR -->
+  <div class="panel">
+    <div class="panel-header"><h2>AI Compliance Auditor</h2><span class="ph-tag">OPTIONAL ADD-ON</span></div>
+    <div class="panel-body">
+      <div class="alert danger">
+        <div class="alert-icon">🚫</div>
+        <div>
+          <strong>Hard Restrictions — AI CANNOT:</strong><br/>
+          Modify any formula, quantity, or rate · Approve structural elements · Validate engineering decisions · Be used for RA billing or certified quantities
+        </div>
+      </div>
+      <div class="alert warn">
+        <div class="alert-icon">⚠</div>
+        <div>
+          <strong>Your API key is stored locally in your browser only.</strong> It is never transmitted to BuildFlow India servers. All AI calls go directly from your browser to the AI provider. Zero API cost is borne by BuildFlow India.
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>AI Provider</label>
+          <select id="ai_provider">
+            <option value="">— Select Provider —</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="openai">OpenAI (GPT-4)</option>
+            <option value="gemini">Google Gemini</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Your API Key (stored locally only)</label>
+          <input type="password" id="ai_key" placeholder="Enter your API key..."/>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveAIKey()">💾 Save API Key Locally</button>
+        <button class="btn btn-outline" onclick="clearAIKey()">🗑 Remove Saved Key</button>
+        <button class="btn btn-orange" onclick="testAIAudit()">▶ Run BOQ Compliance Audit</button>
+      </div>
+      <div id="ai-audit-result" style="display:none;margin-top:12px;"></div>
+
+      <div class="divider"></div>
+      <h3 style="font-family:var(--font-head);font-size:15px;color:var(--navy);margin-bottom:10px;">What the AI Compliance Auditor Checks</h3>
+      <table class="data-table">
+        <thead><tr><th>Audit Check</th><th>Example Flag</th></tr></thead>
+        <tbody>
+          <tr><td>Missing dependent items</td><td>Brickwork found — Lintel concrete / rebar missing</td></tr>
+          <tr><td>Missing waterproofing</td><td>Toilet tiles found — Toilet waterproofing not in BOQ</td></tr>
+          <tr><td>Missing shuttering</td><td>RCC slab found — Formwork / shuttering line item missing</td></tr>
+          <tr><td>Missing cover blocks</td><td>RCC columns found — Cover blocks / spacers not in BOQ</td></tr>
+          <tr><td>Missing curing compound</td><td>Concrete items found — Curing not included</td></tr>
+          <tr><td>Missing scaffolding</td><td>External plaster / painting found — Scaffolding not in BOQ</td></tr>
+          <tr><td>Abnormal quantities</td><td>Paint quantity far exceeds wall area — possible data error</td></tr>
+          <tr><td>Missing soil disposal</td><td>Excavation found — Surplus soil disposal not accounted</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ABOUT -->
+  <div class="panel">
+    <div class="panel-header"><h2>About BuildFlow India</h2></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <tbody>
+          <tr><td style="font-weight:600;width:200px;">Version</td><td>1.0 — June 2026</td></tr>
+          <tr><td style="font-weight:600;">Architecture</td><td>100% client-side · HTML5 + Vanilla JS · No server · No cloud account required</td></tr>
+          <tr><td style="font-weight:600;">Deployment</td><td>GitHub Pages (free forever) · Netlify · Vercel · Local file</td></tr>
+          <tr><td style="font-weight:600;">Standards</td><td>IS 1200 (Parts 1–15) · CPWD DSR 2023 · Rajasthan PWD BSR</td></tr>
+          <tr><td style="font-weight:600;">Liability</td><td>For QS / estimation use only. Not for structural design. Verify all quantities before contract finalization.</td></tr>
+          <tr><td style="font-weight:600;">Data storage</td><td>Browser IndexedDB only. No cloud sync. Export JSON backup regularly.</td></tr>
+          <tr><td style="font-weight:600;">AI dependency</td><td>ZERO mandatory AI. Compliance Auditor is optional — user's own API key only.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+async function loadSettings() {
+  const rates = await BFdb.getAllRates();
+  const def = DEFAULT_RATES;
+  const map = {
+    s_cement:   rates.cement_per_bag    || def.cement_per_bag,
+    s_steel:    rates.steel_per_mt      || def.steel_per_mt,
+    s_sand:     rates.sand_per_cft      || def.sand_per_cft,
+    s_agg:      rates.agg_per_cft       || def.agg_per_cft,
+    s_brick:    rates.brick_per_1000    || def.brick_per_1000,
+    s_labour:   rates.labour_per_sqft   || def.labour_per_sqft,
+    s_margin:   rates.contractor_margin || def.contractor_margin,
+    s_sd:       rates.security_deposit_pct || def.security_deposit_pct,
+    s_tds:      rates.tds_pct           || def.tds_pct,
+    s_regmult:  rates.regional_multiplier || def.regional_multiplier,
+    s_primer:   rates.paint_primer_sqm_per_litre   || def.paint_primer_sqm_per_litre,
+    s_emulsion: rates.paint_emulsion_sqm_per_litre || def.paint_emulsion_sqm_per_litre,
+  };
+  Object.entries(map).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+
+  // Load AI settings
+  const provider = await BFdb.getSetting('ai_provider', '');
+  const key = await BFdb.getSetting('ai_key', '');
+  document.getElementById('ai_provider').value = provider;
+  if (key) document.getElementById('ai_key').value = '••••••••••••••••';
+  window._ai_key_saved = !!key;
+}
+
+async function saveAllRates() {
+  const map = {
+    cement_per_bag:    's_cement',
+    steel_per_mt:      's_steel',
+    sand_per_cft:      's_sand',
+    agg_per_cft:       's_agg',
+    brick_per_1000:    's_brick',
+    labour_per_sqft:   's_labour',
+    contractor_margin: 's_margin',
+    security_deposit_pct: 's_sd',
+    tds_pct:           's_tds',
+    regional_multiplier:'s_regmult',
+    paint_primer_sqm_per_litre:   's_primer',
+    paint_emulsion_sqm_per_litre: 's_emulsion',
+  };
+  for (const [key, id] of Object.entries(map)) {
+    const val = parseFloat(document.getElementById(id)?.value);
+    if (!isNaN(val)) await BFdb.setRate(key, val);
+  }
+  const msg = document.getElementById('rates-saved-msg');
+  msg.style.display = '';
+  setTimeout(() => msg.style.display = 'none', 3000);
+}
+
+async function resetRates() {
+  if (!confirm('Reset all rates to defaults?')) return;
+  for (const [k, v] of Object.entries(DEFAULT_RATES)) await BFdb.setRate(k, v);
+  await loadSettings();
+  alert('Rates reset to defaults.');
+}
+
+async function saveAIKey() {
+  const provider = document.getElementById('ai_provider').value;
+  const key = document.getElementById('ai_key').value;
+  if (!provider || !key || key === '••••••••••••••••') { alert('Select provider and enter your API key.'); return; }
+  if (!confirm('Store API key in local browser storage only (IndexedDB)? It will not be sent to BuildFlow servers.')) return;
+  await BFdb.setSetting('ai_provider', provider);
+  await BFdb.setSetting('ai_key', key);
+  window._ai_key_saved = true;
+  document.getElementById('ai_key').value = '••••••••••••••••';
+  alert('API key saved locally. It never leaves your browser.');
+}
+
+async function clearAIKey() {
+  await BFdb.setSetting('ai_provider', '');
+  await BFdb.setSetting('ai_key', '');
+  window._ai_key_saved = false;
+  document.getElementById('ai_key').value = '';
+  document.getElementById('ai_provider').value = '';
+  alert('AI key removed.');
+}
+
+async function testAIAudit() {
+  const provider = await BFdb.getSetting('ai_provider', '');
+  const key = await BFdb.getSetting('ai_key', '');
+  if (!key) { alert('No API key saved. Configure your API key above first.'); return; }
+
+  const resultEl = document.getElementById('ai-audit-result');
+  resultEl.style.display = '';
+  resultEl.innerHTML = '<div class="alert info"><div class="alert-icon">⏳</div><div>Running compliance audit... This may take 10–20 seconds.</div></div>';
+
+  // Sample BOQ text for audit
+  const sampleBOQ = `BOQ Items:
+1. Earthwork excavation - 48.50 CUM
+2. PCC M10 - 6.20 CUM
+3. RCC M20 column footings - 18.40 CUM
+4. RCC M20 columns - 7.80 CUM
+5. RCC M20 beams and slabs - 22.60 CUM
+6. Reinforcement Fe500 - 4.20 MT
+7. 230mm Brickwork CM 1:6 - 38.50 CUM
+8. 12mm Plaster CM 1:4 internal - 420 SQM
+9. Vitrified tile flooring - 185 SQM
+10. 2-coat emulsion paint - 420 SQM
+11. Waterproofing on terrace - 96 SQM`;
+
+  const prompt = `You are a BOQ compliance auditor for Indian residential construction. Review this BOQ and identify ONLY missing items that are commonly required but not listed. Be specific and practical. List only genuine omissions, not optional items. Format as a numbered list.
+
+${sampleBOQ}
+
+Check for: missing shuttering/formwork, cover blocks, curing, scaffolding, toilet waterproofing, lintels, anti-termite, soil disposal, painting primer, door/window frames etc.`;
+
+  try {
+    let response, result;
+
+    if (provider === 'anthropic') {
+      response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 800, messages: [{ role: 'user', content: prompt }] })
+      });
+      const data = await response.json();
+      result = data.content?.[0]?.text || JSON.stringify(data);
+    } else if (provider === 'openai') {
+      response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model: 'gpt-4o-mini', max_tokens: 800, messages: [{ role: 'user', content: prompt }] })
+      });
+      const data = await response.json();
+      result = data.choices?.[0]?.message?.content || JSON.stringify(data);
+    } else if (provider === 'gemini') {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await response.json();
+      result = data.candidates?.[0]?.content?.parts?.[0]?.text || JSON.stringify(data);
+    }
+
+    resultEl.innerHTML = `
+      <div class="alert success"><div class="alert-icon">✓</div><div><strong>Audit Complete</strong> — Review suggestions below. These are advisory only.</div></div>
+      <div style="background:var(--surface2);border-radius:6px;padding:14px;margin-top:8px;">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text3);margin-bottom:8px;">AI COMPLIANCE AUDIT RESULT — ADVISORY ONLY — Not for billing or structural decisions</div>
+        <div style="font-size:13px;line-height:1.8;white-space:pre-wrap;">${result}</div>
+      </div>
+      <div class="alert danger" style="margin-top:8px;">
+        <div class="alert-icon">🚫</div>
+        <div><strong>Reminder:</strong> AI output is advisory only. Always verify with qualified engineer before acting on any suggestion. AI cannot approve structural items or certify quantities.</div>
+      </div>`;
+  } catch (err) {
+    resultEl.innerHTML = `<div class="alert danger"><div class="alert-icon">✕</div><div><strong>API Error:</strong> ${err.message}. Check your API key and internet connection.</div></div>`;
+  }
+}
+
+async function loadProjects() {
+  const projects = await BFdb.listProjects();
+  const el = document.getElementById('proj-list');
+  if (projects.length === 0) {
+    el.innerHTML = '<div class="alert info"><div class="alert-icon">ℹ</div><div>No saved projects yet. Start from any module and save your work.</div></div>';
+    return;
+  }
+  el.innerHTML = `<table class="data-table">
+    <thead><tr><th>Project Name</th><th>Type</th><th>Last Updated</th><th>Action</th></tr></thead>
+    <tbody>${projects.sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).map(p=>`
+      <tr>
+        <td style="font-weight:600;">${p.name}</td>
+        <td><span class="tag tag-info">${p.type||'—'}</span></td>
+        <td style="font-family:var(--font-mono);font-size:11px;">${p.updatedAt ? new Date(p.updatedAt).toLocaleString('en-IN') : '—'}</td>
+        <td>
+          <button onclick="deleteProject('${p.id}')" class="btn btn-sm" style="background:var(--red-bg);color:var(--red);border:none;border-radius:3px;padding:4px 10px;cursor:pointer;font-size:11px;">Delete</button>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function deleteProject(id) {
+  if (!confirm('Delete this project? This cannot be undone.')) return;
+  await BFdb.deleteProject(id);
+  loadProjects();
+}
+
+async function exportAllData() {
+  const data = await BFdb.exportAll();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `BuildFlow_Backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+}
+
+async function importData(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const text = await file.text();
+  try {
+    const data = JSON.parse(text);
+    if (!confirm(`Import ${data.projects?.length||0} projects from backup? Existing data will be merged.`)) return;
+    await BFdb.importAll(data);
+    await loadProjects();
+    alert('Data imported successfully!');
+  } catch (e) {
+    alert('Invalid backup file: ' + e.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadSettings();
+  loadProjects();
+});
+</script>
+</body>
+</html>

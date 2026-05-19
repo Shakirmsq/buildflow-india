@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IS / CPWD Reference — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<style>
+.ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;}
+.ref-card{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;overflow:hidden;}
+.ref-card-head{background:var(--navy);padding:10px 14px;}
+.ref-card-head h3{font-family:var(--font-head);font-size:15px;color:#fff;font-weight:600;}
+.ref-card-head span{font-family:var(--font-mono);font-size:10px;color:var(--orange-light);}
+.ref-card-body{padding:12px 14px;}
+.ref-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;gap:8px;}
+.ref-row:last-child{border-bottom:none;}
+.ref-row .rk{color:var(--text2);flex:1;}
+.ref-row .rv{font-family:var(--font-mono);font-weight:600;color:var(--navy);text-align:right;white-space:nowrap;}
+.ref-row .rv.orange{color:var(--orange);}
+.formula-inline{font-family:var(--font-mono);font-size:11px;background:var(--navy-dark);color:#A8D8EA;border-radius:4px;padding:6px 10px;margin:6px 0;border-left:2px solid var(--orange);}
+.search-bar{display:flex;gap:10px;margin-bottom:16px;}
+.search-bar input{flex:1;border:1.5px solid var(--border);border-radius:5px;padding:9px 14px;font-size:13px;font-family:var(--font-body);}
+.search-bar input:focus{outline:none;border-color:var(--navy);}
+.rule-item{padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.rule-item:last-child{border-bottom:none;}
+.rule-item .ri-head{font-weight:600;color:var(--navy);margin-bottom:3px;font-size:13px;}
+.rule-item .ri-rule{color:var(--text2);line-height:1.6;}
+.rule-item .ri-formula{font-family:var(--font-mono);font-size:11px;background:var(--surface2);padding:4px 8px;border-radius:3px;margin-top:4px;display:inline-block;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a><a href="budgetary.html">Budgetary</a><a href="qto.html">QTO</a>
+    <a href="rate-analysis.html">Rate Analysis</a><a href="boq.html">BOQ</a><a href="billing.html">RA Billing</a>
+    <a href="reconciliation.html">Reconciliation</a>
+    <a href="reference.html" class="active">IS Ref</a>
+    <a href="settings.html">Settings</a>
+  </div>
+</nav>
+<div class="page-header">
+  <h1>📚 IS Code & CPWD <span>Reference Library</span></h1>
+  <p>IS 1200 Measurement Rules · CPWD Coefficients · Mix Design · Conversion Tables · Execution Checklists</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ Read-Only Reference</span>
+    <span class="ph-badge green">✓ Zero AI / Zero Token</span>
+    <span class="ph-badge gray">IS 1200 · CPWD DSR 2023 · Field Engineering</span>
+  </div>
+</div>
+<div class="main">
+
+  <div class="panel">
+    <div class="panel-header"><h2>Quick Search</h2></div>
+    <div class="panel-body">
+      <div class="search-bar">
+        <input type="text" id="ref-search" placeholder="Search: plaster, concrete, steel weight, conversion..." oninput="filterRef()"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- IS 1200 MEASUREMENT RULES -->
+  <div class="panel ref-section" data-keywords="is1200 measurement deduction plaster brickwork concrete excavation">
+    <div class="panel-header"><h2>IS 1200 — Measurement Rules</h2><span class="ph-tag">PARTS 1–15</span></div>
+    <div class="panel-body">
+      <div class="rule-item">
+        <div class="ri-head">IS 1200 Part 1 — Earthwork</div>
+        <div class="ri-rule">Measure in CUM. Add 300mm working space each side for footing pits. No deduction for shoring/planking volume. Backfilling = Excavation volume − Foundation volume (concrete + masonry).</div>
+        <div class="ri-formula">Working Space: Pit Length = Foundation L + 2×0.3 | Pit Width = Foundation B + 2×0.3</div>
+      </div>
+      <div class="rule-item">
+        <div class="ri-head">IS 1200 Part 2 — Concrete Works</div>
+        <div class="ri-rule">Measure in CUM. No deductions for openings, pockets, or holes ≤0.1 m². Reinforcement not deducted from concrete volume. Formwork measured separately in SQM.</div>
+        <div class="ri-formula">Volume = L × B × D (gross, no deductions)</div>
+      </div>
+      <div class="rule-item">
+        <div class="ri-head">IS 1200 Part 3 — Brickwork / Block Masonry</div>
+        <div class="ri-rule">Measure in CUM. Openings &lt;0.1 m² — no deduction. 0.1 to 0.5 m² — no deduction. &gt;0.5 m² — deduct fully (Area × Wall Thickness). Door/window frames not deducted. Lintels measured separately.</div>
+        <div class="ri-formula">Deduction = Opening Area × Wall Thickness (for opening &gt;0.5 m²)</div>
+      </div>
+      <div class="rule-item">
+        <div class="ri-head">IS 1200 Part 11 — Flooring / Tiling</div>
+        <div class="ri-rule">Measure in SQM. No deductions for openings ≤0.5 m² (columns, piers). Deduct openings &gt;0.5 m². Skirting measured in RMT separately.</div>
+        <div class="ri-formula">Net Area = Gross Floor Area − Openings &gt;0.5 m²</div>
+      </div>
+      <div class="rule-item">
+        <div class="ri-head">IS 1200 Part 12 — Plastering & Pointing</div>
+        <div class="ri-rule">Measure in SQM. Openings ≤0.5 m² — NO deduction (plastering over not required). 0.5 to 3.0 m² — deduct one face area, ADD jambs and soffits. &gt;3.0 m² — deduct BOTH faces (inner + outer), ADD jambs and soffits.</div>
+        <div class="ri-formula">Jamb Addition = (Jamb W × Opening H × 2 sides) + (Soffit W × Opening W)</div>
+      </div>
+      <div class="rule-item">
+        <div class="ri-head">IS 1200 Part 13 — White/Colour Washing, Painting</div>
+        <div class="ri-rule">Measure in SQM. Doors and windows: measure one side of shutter (not both). Openings in walls: no deduction for openings ≤0.5 m². For &gt;0.5 m²: deduct wall area, add door/window frame and reveals.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CPWD MATERIAL COEFFICIENTS -->
+  <div class="panel ref-section" data-keywords="cpwd coefficient concrete mix material quantity cement sand aggregate">
+    <div class="panel-header"><h2>CPWD DSR 2023 — Material Coefficients per CUM Concrete</h2><span class="ph-tag">DRY MIX METHOD</span></div>
+    <div class="panel-body">
+      <div class="alert info"><div class="alert-icon">ℹ</div><div>Dry volume factor for concrete = 1.54. Mortar dry volume factor = 1.30. All quantities include standard wastage.</div></div>
+      <table class="data-table">
+        <thead><tr><th>Grade</th><th>Nominal Mix</th><th>Cement (bags/CUM)</th><th>Sand (CFT/CUM)</th><th>Aggregate (CFT/CUM)</th><th>Water (litres/CUM)</th></tr></thead>
+        <tbody>
+          <tr><td>M10</td><td>1:3:6</td><td>3.20</td><td>13.84</td><td>27.68</td><td>175–185</td></tr>
+          <tr><td>M15</td><td>1:2:4</td><td>4.44</td><td>12.35</td><td>24.70</td><td>165–175</td></tr>
+          <tr><td>M20</td><td>1:1.5:3</td><td>6.33</td><td>13.22</td><td>26.44</td><td>155–165</td></tr>
+          <tr><td>M25</td><td>1:1:2</td><td>8.02</td><td>11.20</td><td>22.40</td><td>145–155</td></tr>
+          <tr><td>M30</td><td>Design Mix</td><td>~9.00</td><td>~10.50</td><td>~21.00</td><td>140–150</td></tr>
+        </tbody>
+      </table>
+      <div class="formula-inline">Dry Volume of Concrete = Wet Volume × 1.54 | Dry Volume of Mortar = Wet Volume × 1.30</div>
+    </div>
+  </div>
+
+  <!-- MORTAR COEFFICIENTS -->
+  <div class="panel ref-section" data-keywords="mortar plaster brickwork cement sand ratio">
+    <div class="panel-header"><h2>CPWD — Mortar Coefficients (per CUM dry mortar)</h2></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <thead><tr><th>Mix Ratio</th><th>Use</th><th>Cement (bags/CUM)</th><th>Sand (CFT/CUM)</th></tr></thead>
+        <tbody>
+          <tr><td>CM 1:2</td><td>Tile adhesive, grouting</td><td>9.93</td><td>13.90</td></tr>
+          <tr><td>CM 1:3</td><td>External plaster, waterproof</td><td>7.68</td><td>16.27</td></tr>
+          <tr><td>CM 1:4</td><td>Internal plaster</td><td>6.00</td><td>17.14</td></tr>
+          <tr><td>CM 1:5</td><td>—</td><td>5.00</td><td>17.71</td></tr>
+          <tr><td>CM 1:6</td><td>Brickwork general</td><td>4.10</td><td>18.31</td></tr>
+        </tbody>
+      </table>
+      <div class="formula-inline">Mortar vol/CUM Brickwork = 0.30 CUM | Mortar vol/SQM Plaster (12mm) = 0.012×1.30 = 0.0156 CUM</div>
+    </div>
+  </div>
+
+  <!-- STEEL WEIGHT TABLE -->
+  <div class="panel ref-section" data-keywords="steel rebar weight kg per metre dia D2 162">
+    <div class="panel-header"><h2>Steel Bar Weight Reference</h2><span class="ph-tag">D²/162 FORMULA</span></div>
+    <div class="panel-body">
+      <div class="formula-inline">Bar Weight (kg/m) = D² ÷ 162 &nbsp;|&nbsp; where D = diameter in mm</div>
+      <div class="ref-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+        <table class="data-table">
+          <thead><tr><th>Dia (mm)</th><th>Weight (kg/m)</th><th>MT per 100m</th></tr></thead>
+          <tbody>
+            <tr><td>6mm</td><td>0.222</td><td>0.022</td></tr>
+            <tr><td>8mm</td><td>0.395</td><td>0.040</td></tr>
+            <tr><td>10mm</td><td>0.617</td><td>0.062</td></tr>
+            <tr><td>12mm</td><td>0.888</td><td>0.089</td></tr>
+            <tr><td>16mm</td><td>1.580</td><td>0.158</td></tr>
+            <tr><td>20mm</td><td>2.469</td><td>0.247</td></tr>
+            <tr><td>25mm</td><td>3.858</td><td>0.386</td></tr>
+            <tr><td>32mm</td><td>6.313</td><td>0.631</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="rule-item">
+          <div class="ri-head">Bar Bending Schedule (BBS) — Bend Allowance</div>
+          <div class="ri-rule">90° bend: add 2D | 135° bend: add 3D | 180° hook: add 4D (where D = bar diameter). Standard cover: 40mm for footings, 25–30mm for beams/columns, 20mm for slabs.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINT COVERAGE -->
+  <div class="panel ref-section" data-keywords="paint coverage litre sqm primer emulsion texture">
+    <div class="panel-header"><h2>Paint Coverage Factors</h2></div>
+    <div class="panel-body">
+      <table class="data-table">
+        <thead><tr><th>Paint Type</th><th>Surface</th><th>Coverage (SQM/Litre)</th><th>Coats</th><th>Total Litres/SQM</th></tr></thead>
+        <tbody>
+          <tr><td>Primer (wall)</td><td>Plaster/masonry</td><td>10–12</td><td>1</td><td>0.09–0.10</td></tr>
+          <tr><td>Interior Emulsion</td><td>Plastered wall</td><td>12–14</td><td>2</td><td>0.14–0.17</td></tr>
+          <tr><td>Exterior Emulsion</td><td>External plaster</td><td>10–12</td><td>2</td><td>0.17–0.20</td></tr>
+          <tr><td>Texture Paint</td><td>External surface</td><td>6–8</td><td>1</td><td>0.13–0.17</td></tr>
+          <tr><td>Enamel (oil)</td><td>Wood/metal</td><td>14–16</td><td>2</td><td>0.13–0.14</td></tr>
+          <tr><td>Wood Polish (PU)</td><td>Timber</td><td>12–14</td><td>3</td><td>0.21–0.25</td></tr>
+          <tr><td>Distemper</td><td>Rough plaster</td><td>8–10</td><td>2</td><td>0.20–0.25</td></tr>
+        </tbody>
+      </table>
+      <div class="formula-inline">Litres Required = Total SQM ÷ Coverage per Litre × No. of Coats × 1.05 (wastage factor)</div>
+    </div>
+  </div>
+
+  <!-- CONVERSION TABLE -->
+  <div class="panel ref-section" data-keywords="conversion unit sqft sqm cft cum feet metre">
+    <div class="panel-header"><h2>Unit Conversion Table</h2></div>
+    <div class="panel-body">
+      <div class="ref-grid">
+        <div>
+          <table class="data-table">
+            <thead><tr><th>From</th><th>To</th><th>Multiply by</th></tr></thead>
+            <tbody>
+              <tr><td>Sqft</td><td>SQM</td><td>÷ 10.764</td></tr>
+              <tr><td>SQM</td><td>Sqft</td><td>× 10.764</td></tr>
+              <tr><td>Feet</td><td>Metre</td><td>÷ 3.281</td></tr>
+              <tr><td>Metre</td><td>Feet</td><td>× 3.281</td></tr>
+              <tr><td>Inch</td><td>mm</td><td>× 25.4</td></tr>
+              <tr><td>mm</td><td>Inch</td><td>÷ 25.4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <table class="data-table">
+            <thead><tr><th>From</th><th>To</th><th>Multiply by</th></tr></thead>
+            <tbody>
+              <tr><td>CFT</td><td>CUM</td><td>÷ 35.315</td></tr>
+              <tr><td>CUM</td><td>CFT</td><td>× 35.315</td></tr>
+              <tr><td>Kg</td><td>MT</td><td>÷ 1000</td></tr>
+              <tr><td>MT</td><td>Kg</td><td>× 1000</td></tr>
+              <tr><td>Acre</td><td>SQM</td><td>× 4046.86</td></tr>
+              <tr><td>Bigha (Rajasthan)</td><td>SQM</td><td>× 1618.7</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRY VOLUME MULTIPLIERS -->
+  <div class="panel ref-section" data-keywords="dry volume multiplier factor concrete mortar 1.54 1.30">
+    <div class="panel-header"><h2>Dry Volume Multipliers</h2></div>
+    <div class="panel-body">
+      <div class="ref-grid">
+        <div class="ref-card">
+          <div class="ref-card-head"><h3>Concrete</h3><span>All grades</span></div>
+          <div class="ref-card-body">
+            <div class="ref-row"><span class="rk">Dry volume factor</span><span class="rv orange">× 1.54</span></div>
+            <div class="ref-row"><span class="rk">Reason</span><span class="rv">Bulking of sand + voids</span></div>
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head"><h3>Mortar (Plaster/Brick)</h3><span>All mixes</span></div>
+          <div class="ref-card-body">
+            <div class="ref-row"><span class="rk">Dry volume factor</span><span class="rv orange">× 1.30</span></div>
+            <div class="ref-row"><span class="rk">Reason</span><span class="rv">Bulking of sand</span></div>
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head"><h3>Brickwork Mortar</h3><span>230mm wall</span></div>
+          <div class="ref-card-body">
+            <div class="ref-row"><span class="rk">Mortar vol/CUM brickwork</span><span class="rv orange">0.30 CUM</span></div>
+            <div class="ref-row"><span class="rk">Bricks per CUM</span><span class="rv">500 NOS</span></div>
+          </div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-card-head"><h3>Plaster (12mm)</h3><span>1 SQM</span></div>
+          <div class="ref-card-body">
+            <div class="ref-row"><span class="rk">Wet mortar vol</span><span class="rv">0.012 CUM</span></div>
+            <div class="ref-row"><span class="rk">Dry mortar vol</span><span class="rv orange">0.0156 CUM</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXECUTION CHECKLISTS -->
+  <div class="panel ref-section" data-keywords="checklist pre-pour RCC brickwork waterproofing execution site">
+    <div class="panel-header"><h2>Site Execution Checklists</h2><span class="ph-tag">PRINTABLE</span></div>
+    <div class="panel-body">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchRefTab('rcc',this)">Pre-Pour RCC</button>
+        <button class="tab-btn" onclick="switchRefTab('brick',this)">Brickwork</button>
+        <button class="tab-btn" onclick="switchRefTab('wp',this)">Waterproofing</button>
+        <button class="tab-btn" onclick="switchRefTab('plaster',this)">Plastering</button>
+      </div>
+      <div class="tab-content active" id="ref-tab-rcc">
+        <div class="rule-item"><div class="ri-head">☐ Shuttering inspection</div><div class="ri-rule">Check plumb, alignment, joints sealed, no gaps. Oil applied to all shuttering faces.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Reinforcement check</div><div class="ri-rule">Diameter, spacing, cover (40mm footing / 25mm slab / 30mm beam/column). Lap lengths correct. Bar bending schedule verified.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Cover blocks placed</div><div class="ri-rule">Cement mortar cover blocks of correct thickness wired to bars at max 1m spacing.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Inserts & sleeves</div><div class="ri-rule">Plumbing sleeves, electrical conduits, anchor bolts positioned as per drawing.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Concrete mix</div><div class="ri-rule">Grade confirmed (M20/M25 as per drawing). w/c ratio controlled. Trial mix approved. Ready-mix slump test done (75–125mm).</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Cube samples</div><div class="ri-rule">Minimum 3 cubes per 5 CUM poured. Labelled, dated, dispatched to lab for 7-day and 28-day testing.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Vibration</div><div class="ri-rule">Needle vibrator at 300–450mm depth, 300–500mm c/c. Avoid touching reinforcement. No over-vibration.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Curing</div><div class="ri-rule">Begin within 24 hours of casting. Minimum 7 days wet curing (21 days for high-strength concrete).</div></div>
+      </div>
+      <div class="tab-content" id="ref-tab-brick">
+        <div class="rule-item"><div class="ri-head">☐ Brick quality check</div><div class="ri-rule">Dimensions: 230×115×75mm ±3mm. Water absorption &lt;20% (IS 3495). Crushing strength &gt;3.5 N/mm².</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Soaking</div><div class="ri-rule">Soak bricks in water for minimum 2 hours before use. Prevents moisture absorption from mortar.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Mortar mix control</div><div class="ri-rule">Measure cement and sand by volume or weight. Do not use excess water. Fresh mix within 30 minutes.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Bond pattern</div><div class="ri-rule">English bond for 230mm walls. Stretcher bond for 115mm walls. Stagger vertical joints minimum 1/4 brick length.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Plumb and level</div><div class="ri-rule">Check plumb every 3–4 courses. Check horizontal level with spirit level and string line.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Lintel provision</div><div class="ri-rule">Lintel required over all openings. Minimum bearing = 150mm each side. Confirm with structural drawing.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Curing</div><div class="ri-rule">Keep brickwork moist for minimum 7 days. Protect from direct sun and rain for first 24 hours.</div></div>
+      </div>
+      <div class="tab-content" id="ref-tab-wp">
+        <div class="rule-item"><div class="ri-head">☐ Surface preparation</div><div class="ri-rule">Concrete surface clean, dry, free of oil, laitance, cracks. Cracks &gt;0.3mm repaired with polymer cement slurry first.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Primer coat</div><div class="ri-rule">Apply primer as per manufacturer specification. Allow full drying before next coat.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Junction treatment</div><div class="ri-rule">All floor-wall junctions, pipe penetrations, and joints treated with fillet/corner treatment before membrane application.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Membrane coats</div><div class="ri-rule">Minimum 2 coats. Coat 1 direction horizontal, Coat 2 direction vertical (cross-coat). Check coverage rate.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Flood test</div><td><div class="ri-rule">Pond 25–50mm water for minimum 24 hours. Check for seepage from below. Mandatory before tiling or screed.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Protection layer</div><div class="ri-rule">Protect membrane immediately after approval. Brick bat coba / screed / tile as per specification.</div></div>
+      </div>
+      <div class="tab-content" id="ref-tab-plaster">
+        <div class="rule-item"><div class="ri-head">☐ Surface preparation</div><div class="ri-rule">Rake joints to 12mm depth in brickwork. Hack concrete surfaces. Remove loose material, dust, oil.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Dampening</div><div class="ri-rule">Wet surface thoroughly before applying plaster. Surface should be saturated surface dry (SSD).</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Dot and screed</div><div class="ri-rule">Apply dots at 1.0m grid. Fix screed strips to correct thickness (12mm internal, 15mm external).</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Mortar mix</div><div class="ri-rule">CM 1:4 for internal. CM 1:3 for external. Fresh mix only. Measure by volume.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Application</div><div class="ri-rule">Apply from bottom up. Compact and float immediately. Check straightness with 1.5m staff.</div></div>
+        <div class="rule-item"><div class="ri-head">☐ Curing</div><div class="ri-rule">Moist cure for minimum 7 days. Protect from direct sun. Do not allow to dry too fast (cracks).</div></div>
+      </div>
+      <div class="btn-group no-print"><button class="btn btn-outline btn-sm" onclick="window.print()">🖨 Print Checklist</button></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchRefTab(id, btn) {
+  btn.closest('.panel-body').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.closest('.panel-body').querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('ref-tab-'+id).classList.add('active');
+}
+
+function filterRef() {
+  const q = document.getElementById('ref-search').value.toLowerCase().trim();
+  document.querySelectorAll('.ref-section').forEach(sec => {
+    const kw = sec.dataset.keywords || '';
+    const text = sec.textContent.toLowerCase();
+    sec.style.display = (!q || kw.includes(q) || text.includes(q)) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

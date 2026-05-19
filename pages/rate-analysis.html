@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rate Analysis — BuildFlow India</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../css/shared.css"/>
+<script src="../js/db.js"></script>
+<style>
+.rate-result{background:var(--navy-dark);color:var(--orange-light);font-family:var(--font-mono);border-radius:6px;padding:10px 16px;font-size:16px;font-weight:600;text-align:right;margin-top:8px;}
+</style>
+</head>
+<body>
+<nav>
+  <a href="../index.html" class="nav-brand">Build<span>Flow</span></a>
+  <div class="nav-links">
+    <a href="../index.html">Home</a><a href="budgetary.html">Budgetary</a><a href="qto.html">QTO</a>
+    <a href="rate-analysis.html" class="active">Rate Analysis</a>
+    <a href="boq.html">BOQ</a><a href="billing.html">RA Billing</a>
+    <a href="reconciliation.html">Reconciliation</a><a href="reference.html">IS Ref</a><a href="settings.html">Settings</a>
+  </div>
+</nav>
+<div class="page-header">
+  <h1>💹 Rate <span>Analysis Engine</span></h1>
+  <p>CPWD DSR 2023 · Rajasthan BSR · Market Rate · Hybrid Mode</p>
+  <div class="ph-badges">
+    <span class="ph-badge green">✓ CPWD Coefficients Built-in</span>
+    <span class="ph-badge green">✓ Dry Volume Multipliers Auto-Applied</span>
+    <span class="ph-badge gray">Formula: Σ(CPWD Coeff × Market Rate) + Labour × (1 + Margin%)</span>
+  </div>
+</div>
+<div class="main">
+
+  <!-- MASTER RATES -->
+  <div class="panel">
+    <div class="panel-header"><h2>Master Market Rates</h2><span class="ph-tag">EDITABLE</span></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Cement OPC 53 (₹/bag)</label><input type="number" id="r_cement" value="420" onchange="saveRate('cement_per_bag',this.value)"/></div>
+        <div class="form-group"><label>Steel Fe500 (₹/MT)</label><input type="number" id="r_steel" value="68000" onchange="saveRate('steel_per_mt',this.value)"/></div>
+        <div class="form-group"><label>Sand (₹/CFT)</label><input type="number" id="r_sand" value="45" onchange="saveRate('sand_per_cft',this.value)"/></div>
+        <div class="form-group"><label>Coarse Aggregate 20mm (₹/CFT)</label><input type="number" id="r_agg" value="38" onchange="saveRate('agg_per_cft',this.value)"/></div>
+        <div class="form-group"><label>Bricks 230×115×75mm (₹/1000)</label><input type="number" id="r_brick" value="7500" onchange="saveRate('brick_per_1000',this.value)"/></div>
+        <div class="form-group"><label>Contractor Margin (%)</label><input type="number" id="r_margin" value="15" onchange="saveRate('contractor_margin',this.value)"/></div>
+      </div>
+      <div class="formula-box">
+        Unit Rate = [ Σ (CPWD Material Coefficient × Market Base Rate) + Fixed Labour Cost ] × (1 + Contractor Margin %)
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYSIS ITEMS -->
+  <div class="panel">
+    <div class="panel-header"><h2>Item Rate Analysis</h2><span class="ph-tag">CPWD DSR 2023</span></div>
+    <div class="panel-body">
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('concrete',this)">Concrete (RCC/PCC)</button>
+        <button class="tab-btn" onclick="switchTab('masonry',this)">Brickwork</button>
+        <button class="tab-btn" onclick="switchTab('plaster',this)">Plastering</button>
+        <button class="tab-btn" onclick="switchTab('steel',this)">Steel</button>
+        <button class="tab-btn" onclick="switchTab('shuttering',this)">Shuttering</button>
+        <button class="tab-btn" onclick="switchTab('custom',this)">Custom Item</button>
+      </div>
+
+      <!-- CONCRETE -->
+      <div class="tab-content active" id="tab-concrete">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Concrete Grade</label>
+            <select id="c_grade" onchange="calcConcrete()">
+              <option value="M10">M10 (1:3:6) — PCC</option>
+              <option value="M15">M15 (1:2:4) — PCC</option>
+              <option value="M20" selected>M20 (1:1.5:3) — RCC General</option>
+              <option value="M25">M25 (1:1:2) — RCC Structural</option>
+              <option value="M30">M30 — RCC High Strength</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Labour (₹/CUM)</label><input type="number" id="c_labour" value="1200" onchange="calcConcrete()"/></div>
+          <div class="form-group"><label>Water Charge (₹/CUM)</label><input type="number" id="c_water" value="80" onchange="calcConcrete()"/></div>
+        </div>
+        <table class="data-table" id="concrete-table">
+          <thead><tr><th>Material</th><th>Ratio Part</th><th>Dry Vol Factor</th><th>CPWD Qty/CUM</th><th class="num">Rate</th><th class="num">Amount (₹)</th></tr></thead>
+          <tbody id="concrete-body"></tbody>
+          <tfoot><tr><td colspan="5">Material Cost per CUM</td><td class="num" id="concrete-mat-total"></td></tr></tfoot>
+        </table>
+        <div class="divider"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px;">
+          <div class="result-card"><div class="rc-label">Material Cost/CUM</div><div class="rc-value" id="c-mat">—</div><div class="rc-unit">₹</div></div>
+          <div class="result-card"><div class="rc-label">Labour + Water</div><div class="rc-value" id="c-lab">—</div><div class="rc-unit">₹</div></div>
+          <div class="result-card highlight"><div class="rc-label">Analyzed Rate/CUM (with margin)</div><div class="rc-value" id="c-rate">—</div><div class="rc-unit">₹ per CUM</div></div>
+        </div>
+      </div>
+
+      <!-- BRICKWORK -->
+      <div class="tab-content" id="tab-masonry">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Mortar Mix</label>
+            <select id="b_mix" onchange="calcBrick()">
+              <option value="1_6" selected>CM 1:6</option>
+              <option value="1_4">CM 1:4</option>
+              <option value="1_3">CM 1:3</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Labour (₹/CUM)</label><input type="number" id="b_labour" value="1800" onchange="calcBrick()"/></div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Material</th><th>Qty/CUM Brickwork</th><th class="num">Rate</th><th class="num">Amount (₹)</th></tr></thead>
+          <tbody id="brick-body"></tbody>
+          <tfoot><tr><td colspan="3">Material Cost/CUM</td><td class="num" id="brick-mat-total"></td></tr></tfoot>
+        </table>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px;">
+          <div class="result-card"><div class="rc-label">Material Cost/CUM</div><div class="rc-value" id="b-mat">—</div></div>
+          <div class="result-card"><div class="rc-label">Labour</div><div class="rc-value" id="b-lab">—</div></div>
+          <div class="result-card highlight"><div class="rc-label">Analyzed Rate/CUM</div><div class="rc-value" id="b-rate">—</div><div class="rc-unit">₹ per CUM</div></div>
+        </div>
+      </div>
+
+      <!-- PLASTER -->
+      <div class="tab-content" id="tab-plaster">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Plaster Thickness</label>
+            <select id="p_thick" onchange="calcPlaster()">
+              <option value="12">12mm (Internal)</option>
+              <option value="15">15mm (External)</option>
+              <option value="20">20mm (Ceiling)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Mortar Mix</label>
+            <select id="p_mix" onchange="calcPlaster()">
+              <option value="1_4" selected>CM 1:4 (Internal)</option>
+              <option value="1_3">CM 1:3 (External)</option>
+              <option value="1_6">CM 1:6 (Rough)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Labour (₹/SQM)</label><input type="number" id="p_labour" value="65" onchange="calcPlaster()"/></div>
+        </div>
+        <table class="data-table">
+          <thead><tr><th>Material</th><th>Qty/SQM</th><th class="num">Rate</th><th class="num">Amount (₹)</th></tr></thead>
+          <tbody id="plaster-body"></tbody>
+        </table>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px;">
+          <div class="result-card"><div class="rc-label">Material Cost/SQM</div><div class="rc-value" id="p-mat">—</div></div>
+          <div class="result-card"><div class="rc-label">Labour</div><div class="rc-value" id="p-lab">—</div></div>
+          <div class="result-card highlight"><div class="rc-label">Analyzed Rate/SQM</div><div class="rc-value" id="p-rate">—</div><div class="rc-unit">₹ per SQM</div></div>
+        </div>
+      </div>
+
+      <!-- STEEL -->
+      <div class="tab-content" id="tab-steel">
+        <div class="form-grid">
+          <div class="form-group"><label>Labour Binding (₹/MT)</label><input type="number" id="s_labour" value="3500" onchange="calcSteel()"/></div>
+          <div class="form-group"><label>Wastage (%)</label><input type="number" id="s_waste" value="2.5" step="0.5" onchange="calcSteel()"/></div>
+        </div>
+        <div class="formula-box">Bar Weight (kg/m) = D² ÷ 162 &nbsp;|&nbsp; e.g. 16mm = 256 ÷ 162 = 1.580 kg/m</div>
+        <table class="data-table">
+          <thead><tr><th>Dia (mm)</th><th>Weight (kg/m)</th><th>Rate base (₹/kg)</th><th class="num">+Wastage</th><th class="num">+Labour</th><th class="num">Analyzed ₹/MT</th></tr></thead>
+          <tbody id="steel-body"></tbody>
+        </table>
+      </div>
+
+      <!-- SHUTTERING -->
+      <div class="tab-content" id="tab-shuttering">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Shuttering Type</label>
+            <select id="sh_type" onchange="calcShuttering()">
+              <option value="timber">Timber Shuttering</option>
+              <option value="steel" selected>Steel Plate Shuttering</option>
+              <option value="plywood">Plywood Shuttering</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Labour (₹/SQM)</label><input type="number" id="sh_labour" value="180" onchange="calcShuttering()"/></div>
+          <div class="form-group"><label>Material Cost (₹/SQM)</label><input type="number" id="sh_mat_rate" value="120" onchange="calcShuttering()"/></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px;">
+          <div class="result-card"><div class="rc-label">Material Cost/SQM</div><div class="rc-value" id="sh-mat">—</div></div>
+          <div class="result-card"><div class="rc-label">Labour/SQM</div><div class="rc-value" id="sh-lab">—</div></div>
+          <div class="result-card highlight"><div class="rc-label">Analyzed Rate/SQM</div><div class="rc-value" id="sh-rate">—</div><div class="rc-unit">₹ per SQM</div></div>
+        </div>
+      </div>
+
+      <!-- CUSTOM -->
+      <div class="tab-content" id="tab-custom">
+        <div class="form-grid">
+          <div class="form-group"><label>Item Description</label><input type="text" id="cu_desc" value="Custom Item"/></div>
+          <div class="form-group"><label>Unit</label><select id="cu_unit"><option>CUM</option><option>SQM</option><option>RMT</option><option>NOS</option><option>MT</option><option>BAGS</option></select></div>
+        </div>
+        <table class="data-table" id="custom-table">
+          <thead><tr><th>Material / Resource</th><th>Qty per Unit</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th><th>Del</th></tr></thead>
+          <tbody id="custom-body"></tbody>
+        </table>
+        <div class="btn-group"><button class="btn btn-outline btn-sm" onclick="addCustomRow()">+ Add Component</button></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+          <div class="result-card"><div class="rc-label">Total Cost/Unit (before margin)</div><div class="rc-value" id="cu-sub">₹0</div></div>
+          <div class="result-card highlight"><div class="rc-label">Analyzed Rate (with <span id="cu-margin-lbl">15</span>% margin)</div><div class="rc-value" id="cu-total">₹0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RATE SUMMARY TABLE -->
+  <div class="panel">
+    <div class="panel-header"><h2>Analyzed Rate Summary</h2><span class="ph-tag">FOR BOQ</span></div>
+    <div class="panel-body">
+      <table class="data-table" id="summary-table">
+        <thead><tr><th>Item</th><th>Unit</th><th class="num">Analyzed Rate (₹)</th><th class="num">Basis</th></tr></thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+      <div class="btn-group"><button class="btn btn-primary" onclick="updateSummary()">↺ Update Summary</button><button class="btn btn-orange" onclick="location.href='boq.html'">→ Apply to BOQ</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// CPWD Dry Mix Quantities per CUM of concrete (cement bags, sand CFT, agg CFT)
+const CONCRETE_DATA = {
+  M10: { ratio:'1:3:6', cement:3.20, sand:13.84, agg:27.68, dry:1.54 },
+  M15: { ratio:'1:2:4', cement:4.44, sand:12.35, agg:24.70, dry:1.54 },
+  M20: { ratio:'1:1.5:3', cement:6.33, sand:13.22, agg:26.44, dry:1.54 },
+  M25: { ratio:'1:1:2', cement:8.02, sand:11.20, agg:22.40, dry:1.54 },
+  M30: { ratio:'Design Mix', cement:9.00, sand:10.50, agg:21.00, dry:1.54 },
+};
+
+const MORTAR_DATA = {
+  '1_3': { ratio:'1:3', cement_per_cum_mortar: 7.68, sand_per_cum_mortar: 16.27 },
+  '1_4': { ratio:'1:4', cement_per_cum_mortar: 6.00, sand_per_cum_mortar: 17.14 },
+  '1_6': { ratio:'1:6', cement_per_cum_mortar: 4.10, sand_per_cum_mortar: 18.31 },
+};
+
+// Plaster mortar volume per SQM (dry, includes 1.30 factor)
+function plasterMortarVol(thickMm, mix) {
+  const t = thickMm/1000;
+  const dryVol = 1*1*t*1.30; // 1.30 dry volume multiplier
+  return dryVol;
+}
+
+let rates = {};
+
+async function loadRates() {
+  rates = await BFdb.getAllRates();
+  if (!rates.cement_per_bag) Object.assign(rates, DEFAULT_RATES);
+  document.getElementById('r_cement').value = rates.cement_per_bag||420;
+  document.getElementById('r_steel').value = rates.steel_per_mt||68000;
+  document.getElementById('r_sand').value = rates.sand_per_cft||45;
+  document.getElementById('r_agg').value = rates.agg_per_cft||38;
+  document.getElementById('r_brick').value = rates.brick_per_1000||7500;
+  document.getElementById('r_margin').value = rates.contractor_margin||15;
+  calcConcrete(); calcBrick(); calcPlaster(); calcSteel(); calcShuttering();
+  updateSummary();
+}
+
+async function saveRate(key, val) {
+  rates[key]=parseFloat(val)||0;
+  await BFdb.setRate(key, parseFloat(val)||0);
+  calcConcrete(); calcBrick(); calcPlaster(); calcSteel(); calcShuttering();
+  updateSummary();
+}
+
+function getR(key,def=0) { return parseFloat(document.getElementById(key)?.value)||def; }
+
+function calcConcrete() {
+  const grade = document.getElementById('c_grade').value;
+  const d = CONCRETE_DATA[grade];
+  const cRate = getR('r_cement')||420;
+  const sRate = getR('r_sand')||45;
+  const aRate = getR('r_agg')||38;
+  const labour = getR('c_labour')||1200;
+  const water = getR('c_water')||80;
+  const margin = (getR('r_margin')||15)/100;
+
+  const cCost = d.cement * cRate;
+  const sCost = d.sand * sRate;
+  const aCost = d.agg * aRate;
+  const matTotal = cCost + sCost + aCost;
+  const analysed = Math.round((matTotal + labour + water) * (1+margin));
+
+  const tbody = document.getElementById('concrete-body');
+  tbody.innerHTML = `
+    <tr><td>Cement (${d.ratio})</td><td>${d.ratio}</td><td>×${d.dry} dry vol</td><td>${d.cement} bags</td><td class="num">₹${cRate}</td><td class="num">₹${Math.round(cCost)}</td></tr>
+    <tr><td>Sand</td><td>—</td><td>—</td><td>${d.sand} CFT</td><td class="num">₹${sRate}/CFT</td><td class="num">₹${Math.round(sCost)}</td></tr>
+    <tr><td>Coarse Aggregate</td><td>—</td><td>—</td><td>${d.agg} CFT</td><td class="num">₹${aRate}/CFT</td><td class="num">₹${Math.round(aCost)}</td></tr>
+  `;
+  document.getElementById('concrete-mat-total').textContent='₹'+Math.round(matTotal);
+  document.getElementById('c-mat').textContent='₹'+Math.round(matTotal);
+  document.getElementById('c-lab').textContent='₹'+(labour+water);
+  document.getElementById('c-rate').textContent='₹'+analysed;
+  window._rates_concrete = analysed;
+  updateSummary();
+}
+
+function calcBrick() {
+  const mix = document.getElementById('b_mix').value;
+  const md = MORTAR_DATA[mix];
+  const mortarVol = 0.30; // CUM mortar per CUM brickwork (IS)
+  const dryMortarVol = mortarVol * 1.30;
+  const brickNos = 500; // per CUM standard brick
+  const bRate = (getR('r_brick')||7500)/1000;
+  const cRate = getR('r_cement')||420;
+  const sRate = getR('r_sand')||45;
+  const labour = getR('b_labour')||1800;
+  const margin = (getR('r_margin')||15)/100;
+
+  const brickCost = brickNos * bRate;
+  const cQty = dryMortarVol * md.cement_per_cum_mortar;
+  const sQty = dryMortarVol * md.sand_per_cum_mortar;
+  const cCost = cQty * cRate;
+  const sCost = sQty * sRate;
+  const mat = brickCost + cCost + sCost;
+  const analysed = Math.round((mat + labour) * (1+margin));
+
+  document.getElementById('brick-body').innerHTML=`
+    <tr><td>Bricks (500 NOS/CUM)</td><td>${brickNos} NOS</td><td class="num">₹${bRate.toFixed(2)}/NOS</td><td class="num">₹${Math.round(brickCost)}</td></tr>
+    <tr><td>Cement (${md.ratio})</td><td>${cQty.toFixed(2)} bags</td><td class="num">₹${cRate}/bag</td><td class="num">₹${Math.round(cCost)}</td></tr>
+    <tr><td>Sand</td><td>${sQty.toFixed(2)} CFT</td><td class="num">₹${sRate}/CFT</td><td class="num">₹${Math.round(sCost)}</td></tr>
+  `;
+  document.getElementById('brick-mat-total').textContent='₹'+Math.round(mat);
+  document.getElementById('b-mat').textContent='₹'+Math.round(mat);
+  document.getElementById('b-lab').textContent='₹'+labour;
+  document.getElementById('b-rate').textContent='₹'+analysed;
+  window._rates_brick = analysed;
+  updateSummary();
+}
+
+function calcPlaster() {
+  const thick = parseInt(document.getElementById('p_thick').value)||12;
+  const mix = document.getElementById('p_mix').value;
+  const md = MORTAR_DATA[mix];
+  const mortarVol = plasterMortarVol(thick, mix); // CUM dry mortar per SQM
+  const cQty = mortarVol * md.cement_per_cum_mortar;
+  const sQty = mortarVol * md.sand_per_cum_mortar;
+  const cRate=getR('r_cement')||420, sRate=getR('r_sand')||45;
+  const labour=getR('p_labour')||65;
+  const margin=(getR('r_margin')||15)/100;
+
+  const mat = Math.round((cQty*cRate + sQty*sRate)*100)/100;
+  const analysed = Math.round((mat + labour) * (1+margin));
+  document.getElementById('plaster-body').innerHTML=`
+    <tr><td>Cement (${thick}mm, ${md.ratio})</td><td>${cQty.toFixed(4)} bags</td><td class="num">₹${cRate}/bag</td><td class="num">₹${(cQty*cRate).toFixed(2)}</td></tr>
+    <tr><td>Sand</td><td>${sQty.toFixed(3)} CFT</td><td class="num">₹${sRate}/CFT</td><td class="num">₹${(sQty*sRate).toFixed(2)}</td></tr>
+  `;
+  document.getElementById('p-mat').textContent='₹'+mat.toFixed(2);
+  document.getElementById('p-lab').textContent='₹'+labour;
+  document.getElementById('p-rate').textContent='₹'+analysed;
+  window._rates_plaster = analysed;
+  updateSummary();
+}
+
+function calcSteel() {
+  const labour = getR('s_labour')||3500;
+  const waste = (getR('s_waste')||2.5)/100;
+  const steelRate = (getR('r_steel')||68000)/1000; // per kg
+  const margin = (getR('r_margin')||15)/100;
+  const dias = [8,10,12,16,20,25,32];
+  let html='';
+  dias.forEach(d=>{
+    const wt = Math.round(d*d/162*1000)/1000;
+    const rateKg = steelRate*(1+waste);
+    const rateMT = Math.round((rateKg*1000 + labour)*(1+margin));
+    html+=`<tr><td>${d}mm</td><td>${wt} kg/m</td><td>₹${steelRate.toFixed(2)}/kg</td><td class="num">+${(waste*100).toFixed(1)}%</td><td class="num">₹${labour}/MT</td><td class="num"><strong>₹${rateMT.toLocaleString('en-IN')}</strong></td></tr>`;
+  });
+  document.getElementById('steel-body').innerHTML=html;
+  window._rates_steel = Math.round((steelRate*1000*(1+waste) + labour)*(1+margin));
+  updateSummary();
+}
+
+function calcShuttering() {
+  const mat = getR('sh_mat_rate')||120;
+  const lab = getR('sh_labour')||180;
+  const margin = (getR('r_margin')||15)/100;
+  const analysed = Math.round((mat + lab)*(1+margin));
+  document.getElementById('sh-mat').textContent='₹'+mat;
+  document.getElementById('sh-lab').textContent='₹'+lab;
+  document.getElementById('sh-rate').textContent='₹'+analysed;
+  window._rates_shuttering = analysed;
+  updateSummary();
+}
+
+let customRows=[]; let cRowId=0;
+function addCustomRow(){
+  customRows.push({id:++cRowId,desc:'',qty:0,rate:0});
+  renderCustom();
+}
+function renderCustom(){
+  const margin=(getR('r_margin')||15)/100;
+  let sub=0;
+  document.getElementById('custom-body').innerHTML=customRows.map(r=>{
+    sub+=parseFloat(r.qty||0)*parseFloat(r.rate||0);
+    return`<tr>
+      <td><input value="${r.desc}" placeholder="Material / Labour" onchange="customRows.find(x=>x.id==${r.id}).desc=this.value"/></td>
+      <td><input type="number" value="${r.qty}" step="0.001" onchange="customRows.find(x=>x.id==${r.id}).qty=this.value;renderCustom()"/></td>
+      <td class="num"><input type="number" value="${r.rate}" onchange="customRows.find(x=>x.id==${r.id}).rate=this.value;renderCustom()"/></td>
+      <td class="num">₹${Math.round(r.qty*r.rate).toLocaleString()}</td>
+      <td><button onclick="customRows=customRows.filter(x=>x.id!=${r.id});renderCustom()" style="background:var(--red-bg);border:none;border-radius:3px;padding:2px 7px;cursor:pointer;color:var(--red)">✕</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('cu-margin-lbl').textContent=getR('r_margin')||15;
+  document.getElementById('cu-sub').textContent='₹'+Math.round(sub).toLocaleString();
+  document.getElementById('cu-total').textContent='₹'+Math.round(sub*(1+margin)).toLocaleString();
+}
+
+function updateSummary(){
+  const rows=[
+    ['RCC Concrete M20','CUM', window._rates_concrete||'—','CPWD DSR 2023'],
+    ['Brickwork CM 1:6','CUM', window._rates_brick||'—','IS 1200 Pt.3'],
+    ['12mm Plaster CM 1:4','SQM', window._rates_plaster||'—','IS 1200 Pt.12'],
+    ['Steel Fe500 (avg)','MT', window._rates_steel||'—','CPWD DSR'],
+    ['Shuttering (Steel)','SQM', window._rates_shuttering||'—','Market Rate'],
+  ];
+  document.getElementById('summary-body').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="num"><strong>₹${typeof r[2]==='number'?r[2].toLocaleString('en-IN'):r[2]}</strong></td><td style="font-size:11px;color:var(--text3)">${r[3]}</td></tr>`).join('');
+}
+
+function switchTab(id, btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+document.addEventListener('DOMContentLoaded', loadRates);
+</script>
+</body>
+</html>
